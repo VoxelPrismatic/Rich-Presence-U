@@ -70,7 +70,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc g++ pkg-config qt6-base-dev qt6-svg-dev libqt6svg6 libgl1-mesa-dev libxkbcommon-dev
+          sudo apt-get install -y --no-install-recommends gcc g++ pkg-config qt6-base-dev qt6-svg-dev libqt6svg6 qt6-svg-plugins libgl1-mesa-dev libxkbcommon-dev
 
       - name: Install Qt (macOS)
         if: runner.os == 'macOS'
