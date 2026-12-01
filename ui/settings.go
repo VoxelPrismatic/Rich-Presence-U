@@ -20,6 +20,7 @@ type Settings struct {
 	Refresh         int         `json:"refresh"`
 	RefreshLast     int64       `json:"refresh_last"`
 	AutoConnect     connectMode `json:"auto_connect"`
+	AutoApply       bool        `json:"auto_apply,omitempty"`
 	KeepOn          bool        `json:"keep_on"`
 	DebugLog        bool        `json:"debug_log"`
 	Activity        bool        `json:"activity"`

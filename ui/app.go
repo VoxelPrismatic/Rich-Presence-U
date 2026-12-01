@@ -86,6 +86,7 @@ type App struct {
 	langCombo    *qt6.QComboBox
 	prefRegion   *qt6.QComboBox
 	autoConn     *qt6.QComboBox
+	autoApply    *qt6.QCheckBox
 	pollTimer    *qt6.QTimer
 	polling      bool
 	connectGen   int

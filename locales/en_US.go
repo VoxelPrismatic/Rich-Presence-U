@@ -14,6 +14,8 @@ var EnUS = map[string]string{
 	"AUTOCONNECT_HINT_STARTUP": "Connects once when the app opens.",
 	"AUTOCONNECT_HINT_POLL":    "Tries again every 5 seconds while Discord is disconnected.",
 	"AUTOCONNECT_TITLE":        "Auto connect",
+	"AUTO_APPLY":               "Auto apply",
+	"AUTO_APPLY_HINT":          "When Discord connects, previously saved changes will automatically be applied",
 	"AUTOCONNECT_NEVER":        "Never",
 	"AUTOCONNECT_STARTUP":      "On Startup",
 	"AUTOCONNECT_POLL":         "Always Poll",
