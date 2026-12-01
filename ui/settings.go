@@ -20,12 +20,15 @@ type Settings struct {
 	Refresh         int         `json:"refresh"`
 	RefreshLast     int64       `json:"refresh_last"`
 	AutoConnect     connectMode `json:"auto_connect"`
+	AutoApply       bool        `json:"auto_apply,omitempty"`
 	KeepOn          bool        `json:"keep_on"`
 	DebugLog        bool        `json:"debug_log"`
 	Activity        bool        `json:"activity"`
 	PauseTimer      bool        `json:"pause_timer"`
 	HideDiscord     bool        `json:"hide_discord"`
 	AutoUnhide      bool        `json:"auto_unhide,omitempty"`
+	ResumeOnApply   bool        `json:"resume_on_apply,omitempty"`
+	IdleApply       bool        `json:"idle_apply,omitempty"`
 	Region          nso.Region  `json:"region"`
 	WindowW         int         `json:"window_w"`
 	WindowH         int         `json:"window_h"`

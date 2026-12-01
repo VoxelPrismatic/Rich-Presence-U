@@ -313,6 +313,9 @@ func (a *App) buildBar() *qt6.QWidget {
 
 	a.applyBtn = qt6.NewQPushButton2()
 	a.applyBtn.OnClicked(func() { a.onApply() })
+	a.pauseBtn = qt6.NewQPushButton2()
+	a.pauseBtn.SetCheckable(true)
+	a.pauseBtn.OnClicked(func() { a.onPauseTimer() })
 	a.visBtn = qt6.NewQPushButton2()
 	a.visBtn.SetCheckable(true)
 	a.visBtn.OnClicked(func() { a.onVisibility() })
@@ -321,6 +324,7 @@ func (a *App) buildBar() *qt6.QWidget {
 	a.cfgBtn.SetToolTip(a.tr.T("CONFIGURE"))
 	a.cfgBtn.OnClicked(func() { a.stack.SetCurrentIndex(1) })
 	row.AddWidget(a.applyBtn.QWidget)
+	row.AddWidget(a.pauseBtn.QWidget)
 	row.AddWidget(a.visBtn.QWidget)
 	row.AddWidget(a.cfgBtn.QWidget)
 	return bar

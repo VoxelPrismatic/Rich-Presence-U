@@ -90,6 +90,14 @@ func (a *App) buildSettings() *qt6.QWidget {
 	})
 	addFormRow(presForm, 0, a.tr.T("AUTOCONNECT_TITLE"), a.autoConn.QWidget, a.autoConnHelp)
 
+	a.autoApply = qt6.NewQCheckBox2()
+	a.autoApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.AutoApply = on
+		}
+	})
+	addFormRow(presForm, 1, a.tr.T("AUTO_APPLY"), a.autoApply.QWidget, a.helpButton(a.tr.T("AUTO_APPLY_HINT")))
+
 	a.keepOn = qt6.NewQCheckBox2()
 	a.keepOn.OnToggled(func(on bool) {
 		if !a.silent {
@@ -97,7 +105,7 @@ func (a *App) buildSettings() *qt6.QWidget {
 			a.refreshScreensaver()
 		}
 	})
-	addFormRow(presForm, 1, a.tr.T("KEEPON_TITLE"), a.keepOn.QWidget, a.helpButton(a.tr.T("KEEPON_HINT")))
+	addFormRow(presForm, 2, a.tr.T("KEEPON_TITLE"), a.keepOn.QWidget, a.helpButton(a.tr.T("KEEPON_HINT")))
 
 	a.debugOn = qt6.NewQCheckBox2()
 	a.debugOn.OnToggled(func(on bool) {
@@ -106,26 +114,42 @@ func (a *App) buildSettings() *qt6.QWidget {
 			a.log.SetEnabled(on)
 		}
 	})
-	addFormRow(presForm, 2, a.tr.T("DEBUG_TITLE"), a.debugOn.QWidget, a.helpButton(a.tr.T("DEBUG_HINT")))
+	addFormRow(presForm, 3, a.tr.T("DEBUG_TITLE"), a.debugOn.QWidget, a.helpButton(a.tr.T("DEBUG_HINT")))
 
 	hideWrap := qt6.NewQWidget2()
 	hideLay := qt6.NewQVBoxLayout(hideWrap)
 	hideLay.SetContentsMargins(0, 0, 0, 0)
 	hideLay.SetSpacing(2)
-	a.hidePause = qt6.NewQCheckBox4(a.tr.T("HIDE_PAUSE"), hideWrap)
-	a.hideDiscord = qt6.NewQCheckBox4(a.tr.T("HIDE_DISCORD"), hideWrap)
-	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("HIDE_AUTO_UNHIDE"), hideWrap)
-	a.hidePause.OnToggled(func(on bool) { a.setPauseTimer(on) })
-	a.hideDiscord.OnToggled(func(on bool) { a.setHideDiscord(on) })
+	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("APPLY_UNHIDE"), hideWrap)
+	a.resumeOnApply = qt6.NewQCheckBox4(a.tr.T("APPLY_RESUME_TIMER"), hideWrap)
+	a.idleApply = qt6.NewQCheckBox4(a.tr.T("APPLY_IDLE"), hideWrap)
 	a.autoUnhide.OnToggled(func(on bool) {
 		if !a.silent {
 			a.settings.AutoUnhide = on
 		}
 	})
-	hideLay.AddWidget(a.hidePause.QWidget)
-	hideLay.AddWidget(a.hideDiscord.QWidget)
+	a.resumeOnApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.ResumeOnApply = on
+		}
+	})
+	a.idleApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.IdleApply = on
+			a.armIdleApply()
+		}
+	})
 	hideLay.AddWidget(a.autoUnhide.QWidget)
-	addFormRow(presForm, 3, a.tr.T("HIDE_BEHAVIOR"), hideWrap, nil)
+	hideLay.AddWidget(a.resumeOnApply.QWidget)
+	idleRow := qt6.NewQWidget2()
+	idleLay := qt6.NewQHBoxLayout(idleRow)
+	idleLay.SetContentsMargins(0, 0, 0, 0)
+	idleLay.SetSpacing(4)
+	idleLay.AddWidget(a.idleApply.QWidget)
+	idleLay.AddWidget(a.helpButton(a.tr.T("APPLY_IDLE_HINT")).QWidget)
+	idleLay.AddStretch()
+	hideLay.AddWidget(idleRow)
+	addFormRow(presForm, 4, a.tr.T("APPLY_BEHAVIOR"), hideWrap, nil)
 
 	dataWrap := qt6.NewQWidget2()
 	dw := qt6.NewQHBoxLayout(dataWrap)
@@ -143,7 +167,7 @@ func (a *App) buildSettings() *qt6.QWidget {
 	dw.AddWidget(a.dataCombo.QWidget)
 	dw.AddWidget(a.dataBtn.QWidget)
 	dw.AddStretch()
-	addFormRow(presForm, 4, a.tr.T("DATA_TITLE"), dataWrap, a.helpButton(a.tr.T("DATA_HINT")))
+	addFormRow(presForm, 5, a.tr.T("DATA_TITLE"), dataWrap, a.helpButton(a.tr.T("DATA_HINT")))
 
 	_, igdbLay := newSettingsPane(a.tr.T("SETTINGS_GAME_SEARCH"))
 	intro := qt6.NewQLabel3(a.tr.T("IGDB_INTRO"))
@@ -327,16 +351,19 @@ func (a *App) loadSettingsIntoUI() {
 	a.selectComboData(a.langCombo, a.settings.Language)
 	a.selectComboData(a.prefRegion, string(a.settings.Region))
 	a.selectComboData(a.autoConn, string(a.settings.AutoConnect))
+	if a.autoApply != nil {
+		a.autoApply.SetChecked(a.settings.AutoApply)
+	}
 	a.keepOn.SetChecked(a.settings.KeepOn)
 	a.debugOn.SetChecked(a.settings.DebugLog)
-	if a.hidePause != nil {
-		a.hidePause.SetChecked(a.settings.PauseTimer)
-	}
-	if a.hideDiscord != nil {
-		a.hideDiscord.SetChecked(a.settings.HideDiscord)
-	}
 	if a.autoUnhide != nil {
 		a.autoUnhide.SetChecked(a.settings.AutoUnhide)
+	}
+	if a.resumeOnApply != nil {
+		a.resumeOnApply.SetChecked(a.settings.ResumeOnApply)
+	}
+	if a.idleApply != nil {
+		a.idleApply.SetChecked(a.settings.IdleApply)
 	}
 	a.refreshAutoConnectHint()
 	if a.igdbID != nil {

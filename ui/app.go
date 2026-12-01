@@ -28,6 +28,10 @@ type App struct {
 	applied        string
 	appliedBody    string
 	built          *discord.Activity
+	// sessionApplied is the clean applied fingerprint from the last Discord
+	// session. A disconnect clears applied, so this is what Auto apply uses
+	// to put that same status back.
+	sessionApplied string
 	clockSync      bool
 	clockDirty     bool
 	clockFailed    bool
@@ -79,21 +83,24 @@ type App struct {
 	userName      *qt6.QLabel
 	userStatus    *qt6.QLabel
 	applyBtn      *qt6.QPushButton
+	pauseBtn      *qt6.QPushButton
 	visBtn        *qt6.QPushButton
 	cfgBtn        *qt6.QPushButton
 
 	langCombo    *qt6.QComboBox
 	prefRegion   *qt6.QComboBox
 	autoConn     *qt6.QComboBox
+	autoApply    *qt6.QCheckBox
 	pollTimer    *qt6.QTimer
 	polling      bool
 	connectGen   int
 	keepOn       *qt6.QCheckBox
 	debugOn      *qt6.QCheckBox
-	autoConnHelp *qt6.QToolButton
-	hidePause    *qt6.QCheckBox
-	hideDiscord  *qt6.QCheckBox
-	autoUnhide   *qt6.QCheckBox
+	autoConnHelp  *qt6.QToolButton
+	autoUnhide    *qt6.QCheckBox
+	resumeOnApply *qt6.QCheckBox
+	idleApply     *qt6.QCheckBox
+	idleTimer     *qt6.QTimer
 	igdbID       *qt6.QLineEdit
 	igdbSecret   *qt6.QLineEdit
 	igdbStatus   *qt6.QLabel

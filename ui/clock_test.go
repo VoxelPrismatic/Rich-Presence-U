@@ -96,17 +96,53 @@ func TestVisibilityPressed(t *testing.T) {
 	}
 }
 
-func TestVisibilityIcon(t *testing.T) {
-	if name, tip := visibilityIcon(true, false); name != "media-playback-pause" || tip != "STATUS_PAUSED" {
+func TestShouldIdleApply(t *testing.T) {
+	if !shouldIdleApply(true, false, true, false) {
+		t.Fatal("unsynced and connected should wait to apply")
+	}
+	if shouldIdleApply(false, false, true, false) {
+		t.Fatal("option off")
+	}
+	if shouldIdleApply(true, true, true, false) {
+		t.Fatal("busy")
+	}
+	if shouldIdleApply(true, false, false, false) {
+		t.Fatal("disconnected")
+	}
+	if shouldIdleApply(true, false, true, true) {
+		t.Fatal("already applied")
+	}
+}
+
+func TestShouldAutoApplySaved(t *testing.T) {
+	if !shouldAutoApplySaved(true, "abc", "abc") {
+		t.Fatal("a clean saved session should apply again")
+	}
+	if shouldAutoApplySaved(false, "abc", "abc") {
+		t.Fatal("auto apply off")
+	}
+	if shouldAutoApplySaved(true, "", "abc") {
+		t.Fatal("no saved session")
+	}
+	if shouldAutoApplySaved(true, "abc", "xyz") {
+		t.Fatal("pending changes")
+	}
+}
+
+func TestPauseTimerIcon(t *testing.T) {
+	if name, tip := pauseTimerIcon(true); name != "media-playback-start" || tip != "STATUS_PAUSED" {
 		t.Fatalf("paused = %s %s", name, tip)
 	}
-	if name, tip := visibilityIcon(true, true); name != "media-playback-start" || tip != "STATUS_COUNTING" {
+	if name, tip := pauseTimerIcon(false); name != "media-playback-pause" || tip != "STATUS_COUNTING" {
 		t.Fatalf("counting = %s %s", name, tip)
 	}
-	if name, tip := visibilityIcon(false, true); name != "view-visible" || tip != "STATUS_ENABLED" {
+}
+
+func TestVisibilityIcon(t *testing.T) {
+	if name, tip := visibilityIcon(true); name != "view-visible" || tip != "STATUS_ENABLED" {
 		t.Fatalf("visible = %s %s", name, tip)
 	}
-	if name, tip := visibilityIcon(false, false); name != "view-visible-off" || tip != "STATUS_DISABLED" {
+	if name, tip := visibilityIcon(false); name != "view-visible-off" || tip != "STATUS_DISABLED" {
 		t.Fatalf("hidden = %s %s", name, tip)
 	}
 }

@@ -47,39 +47,54 @@ func (a *App) updateApply() {
 	} else {
 		a.userStatus.SetText(a.tr.T("USER_DISCONNECTED"))
 	}
+	a.armIdleApply()
 }
 
-func visibilityIcon(pauseMode, counting bool) (name, tip string) {
-	if pauseMode {
-		if counting {
-			return "media-playback-start", "STATUS_COUNTING"
-		}
-		return "media-playback-pause", "STATUS_PAUSED"
+// pauseTimerIcon shows the action the button will take. A running timer shows
+// pause bars; a paused timer shows the play triangle.
+func pauseTimerIcon(paused bool) (name, tip string) {
+	if paused {
+		return "media-playback-start", "STATUS_PAUSED"
 	}
-	if counting {
+	return "media-playback-pause", "STATUS_COUNTING"
+}
+
+func visibilityIcon(visible bool) (name, tip string) {
+	if visible {
 		return "view-visible", "STATUS_ENABLED"
 	}
 	return "view-visible-off", "STATUS_DISABLED"
 }
 
-// visibilityPressed is the button's checked state. Pause and hidden are
-// pressed, so the usual counting or visible state keeps a normal background.
+// visibilityPressed is the button's checked state. Hidden is pressed, so the
+// usual visible state keeps a normal background.
 func visibilityPressed(activity bool) bool {
 	return !activity
 }
 
 func (a *App) refreshVisibility() {
+	if a.pauseBtn != nil {
+		a.pauseBtn.SetChecked(a.settings.PauseTimer)
+		name, tip := pauseTimerIcon(a.settings.PauseTimer)
+		a.pauseBtn.SetIcon(iconNamed(name, name))
+		a.pauseBtn.SetToolTip(a.tr.T(tip))
+	}
 	if a.visBtn == nil {
 		return
 	}
 	a.visBtn.SetChecked(visibilityPressed(a.settings.Activity))
-	name, tip := visibilityIcon(!a.settings.HideDiscord, a.settings.Activity)
+	name, tip := visibilityIcon(a.settings.Activity)
 	a.visBtn.SetIcon(iconNamed(name, name))
 	a.visBtn.SetToolTip(a.tr.T(tip))
 }
 
 func (a *App) onDisconnected() {
 	a.busy = false
+	if a.statusApplied() {
+		a.sessionApplied = a.applied
+	} else {
+		a.sessionApplied = ""
+	}
 	a.applied = ""
 	a.appliedBody = ""
 	a.built = nil
@@ -107,7 +122,7 @@ func (a *App) onApply() {
 		a.connect(false)
 		return
 	}
-	a.unhideForApply()
+	a.applyBehaviors(true)
 	if !a.settings.Activity && a.settings.HideDiscord && !a.warnHide {
 		a.warnHide = true
 		qt6.QMessageBox_Information(a.win.QWidget, a.tr.T("INVISIBLE_STATUS_TITLE"), popupText(a.tr.T("INVISIBLE_STATUS_HINT")))
@@ -115,19 +130,110 @@ func (a *App) onApply() {
 	a.pushStatus()
 }
 
-// unhideForApply turns the status on before a connected apply when that option is set.
-func (a *App) unhideForApply() {
-	if !a.settings.AutoUnhide || a.settings.Activity {
+// applyBehaviors runs the Apply behavior options before a connected apply.
+// Unhide turns the status on. Resume timer clears a paused timer, and only
+// the Apply button does that. An idle apply leaves the pause button set.
+func (a *App) applyBehaviors(resumeTimer bool) {
+	changed := false
+	if a.settings.AutoUnhide && !a.settings.Activity {
+		a.settings.Activity = true
+		a.clk.heldOK = false
+		a.clockDirty = false
+		changed = true
+	}
+	if resumeTimer && a.settings.ResumeOnApply && a.settings.PauseTimer {
+		a.setPauseTimer(false)
+		changed = true
+	}
+	if !changed {
 		return
 	}
-	a.settings.Activity = true
-	a.clk.heldOK = false
-	a.clockDirty = false
 	a.refreshVisibility()
 	a.refreshScreensaver()
 }
 
-const connectPollEvery = 5 * time.Second
+const (
+	connectPollEvery = 5 * time.Second
+	idleApplyAfter   = 15 * time.Second
+)
+
+func (a *App) initIdleApply() {
+	if a.win == nil || a.idleTimer != nil {
+		return
+	}
+	a.idleTimer = qt6.NewQTimer2(a.win.QObject)
+	a.idleTimer.SetSingleShot(true)
+	a.idleTimer.SetInterval(int(idleApplyAfter / time.Millisecond))
+	a.idleTimer.OnTimeout(func() { a.onIdleApply() })
+}
+
+// armIdleApply starts the 15-second wait when the form has unsynced changes.
+// Each edit calls this again, so the wait restarts from the last change.
+func (a *App) armIdleApply() {
+	a.initIdleApply()
+	if a.idleTimer == nil {
+		return
+	}
+	if !shouldIdleApply(a.settings.IdleApply, a.busy, a.rpc.Connected(), a.statusApplied()) {
+		a.idleTimer.Stop()
+		return
+	}
+	a.idleTimer.Start2()
+}
+
+func (a *App) onIdleApply() {
+	if !shouldIdleApply(a.settings.IdleApply, a.busy, a.rpc.Connected(), a.statusApplied()) {
+		return
+	}
+	wasPaused := a.settings.PauseTimer
+	wasHidden := !a.settings.Activity
+	a.applyBehaviors(false)
+	// The hide button still wins. Unhide only runs when that box is checked,
+	// and a hidden status is cleared rather than published.
+	if wasHidden && !a.settings.Activity && a.settings.HideDiscord {
+		a.pushHiddenStatus()
+		return
+	}
+	a.pushStatus()
+	if wasPaused {
+		a.keepPausedAfterApply()
+	}
+}
+
+// pushHiddenStatus writes the pending form without putting it on Discord.
+// Hide from Discord clears the activity. Otherwise the status stays as it is.
+func (a *App) pushHiddenStatus() {
+	if a.settings.HideDiscord {
+		a.pushStatus()
+		return
+	}
+	a.rememberGame()
+	a.applied = a.fingerprint()
+	a.appliedBody = a.fingerprintBody()
+	a.sessionApplied = a.applied
+	a.appliedSys = a.sysKey()
+	a.appliedGame = a.sys().Game
+	a.updateApply()
+	a.persist()
+}
+
+// keepPausedAfterApply leaves the pause button set after an idle apply.
+// pushStatus starts the local clock so Discord can count, then stops it again.
+func (a *App) keepPausedAfterApply() {
+	if a.clk.running {
+		a.clk.running = false
+		if a.clk.timer != nil {
+			a.clk.timer.Stop()
+		}
+	}
+	a.clockDirty = true
+	a.clockFailed = false
+}
+
+// shouldIdleApply reports that unsynced changes can be sent after a quiet wait.
+func shouldIdleApply(enabled, busy, connected, applied bool) bool {
+	return enabled && !busy && connected && !applied
+}
 
 func (a *App) initConnectPoll() {
 	if a.win == nil {
@@ -178,7 +284,9 @@ func (a *App) connectQuiet() {
 			}
 			a.debug("discord connected as %s", user.DisplayName())
 			a.loadAvatar(user)
-			a.updateApply()
+			if !a.autoApplySaved() {
+				a.updateApply()
+			}
 			a.refreshScreensaver()
 		})
 	}()
@@ -209,7 +317,7 @@ func (a *App) connect(andPush bool) {
 			}
 			a.debug("discord connected as %s", user.DisplayName())
 			a.loadAvatar(user)
-			if andPush {
+			if andPush || a.autoApplySaved() {
 				a.pushStatus()
 			} else {
 				a.updateApply()
@@ -220,6 +328,9 @@ func (a *App) connect(andPush bool) {
 }
 
 func (a *App) pushStatus() {
+	if a.idleTimer != nil {
+		a.idleTimer.Stop()
+	}
 	a.rememberGame()
 	a.commitClockForApply()
 	// The payload and the fingerprint have to include the clock that this
@@ -276,11 +387,37 @@ func (a *App) pushStatus() {
 				a.showClockForCurrent()
 				a.updateElapsed()
 			}
+			if err == nil {
+				a.sessionApplied = a.applied
+			}
 			a.updateApply()
 			a.refreshScreensaver()
 			a.persist()
 		})
 	}()
+}
+
+// shouldAutoApplySaved reports that Discord reconnected with no pending
+// changes since the last clean session.
+func shouldAutoApplySaved(autoApply bool, saved, current string) bool {
+	return autoApply && saved != "" && saved == current
+}
+
+// autoApplySaved pushes the last clean session again after Discord reconnects.
+// A session that still had pending changes is left for a manual apply.
+func (a *App) autoApplySaved() bool {
+	if !shouldAutoApplySaved(a.settings.AutoApply, a.sessionApplied, a.fingerprint()) {
+		return false
+	}
+	a.pushStatus()
+	return true
+}
+
+func (a *App) onPauseTimer() {
+	if a.pauseBtn == nil {
+		return
+	}
+	a.setPauseTimer(a.pauseBtn.IsChecked())
 }
 
 func (a *App) onVisibility() {
