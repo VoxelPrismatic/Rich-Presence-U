@@ -28,6 +28,10 @@ type App struct {
 	applied        string
 	appliedBody    string
 	built          *discord.Activity
+	// sessionApplied is the clean applied fingerprint from the last Discord
+	// session. A disconnect clears applied, so this is what Auto apply uses
+	// to put that same status back.
+	sessionApplied string
 	clockSync      bool
 	clockDirty     bool
 	clockFailed    bool

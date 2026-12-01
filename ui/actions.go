@@ -89,6 +89,11 @@ func (a *App) refreshVisibility() {
 
 func (a *App) onDisconnected() {
 	a.busy = false
+	if a.statusApplied() {
+		a.sessionApplied = a.applied
+	} else {
+		a.sessionApplied = ""
+	}
 	a.applied = ""
 	a.appliedBody = ""
 	a.built = nil
@@ -196,7 +201,9 @@ func (a *App) connectQuiet() {
 			}
 			a.debug("discord connected as %s", user.DisplayName())
 			a.loadAvatar(user)
-			a.updateApply()
+			if !a.autoApplySaved() {
+				a.updateApply()
+			}
 			a.refreshScreensaver()
 		})
 	}()
@@ -227,7 +234,7 @@ func (a *App) connect(andPush bool) {
 			}
 			a.debug("discord connected as %s", user.DisplayName())
 			a.loadAvatar(user)
-			if andPush {
+			if andPush || a.autoApplySaved() {
 				a.pushStatus()
 			} else {
 				a.updateApply()
@@ -294,11 +301,30 @@ func (a *App) pushStatus() {
 				a.showClockForCurrent()
 				a.updateElapsed()
 			}
+			if err == nil {
+				a.sessionApplied = a.applied
+			}
 			a.updateApply()
 			a.refreshScreensaver()
 			a.persist()
 		})
 	}()
+}
+
+// shouldAutoApplySaved reports that Discord reconnected with no pending
+// changes since the last clean session.
+func shouldAutoApplySaved(autoApply bool, saved, current string) bool {
+	return autoApply && saved != "" && saved == current
+}
+
+// autoApplySaved pushes the last clean session again after Discord reconnects.
+// A session that still had pending changes is left for a manual apply.
+func (a *App) autoApplySaved() bool {
+	if !shouldAutoApplySaved(a.settings.AutoApply, a.sessionApplied, a.fingerprint()) {
+		return false
+	}
+	a.pushStatus()
+	return true
 }
 
 func (a *App) onPauseTimer() {

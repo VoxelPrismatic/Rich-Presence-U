@@ -96,6 +96,21 @@ func TestVisibilityPressed(t *testing.T) {
 	}
 }
 
+func TestShouldAutoApplySaved(t *testing.T) {
+	if !shouldAutoApplySaved(true, "abc", "abc") {
+		t.Fatal("a clean saved session should apply again")
+	}
+	if shouldAutoApplySaved(false, "abc", "abc") {
+		t.Fatal("auto apply off")
+	}
+	if shouldAutoApplySaved(true, "", "abc") {
+		t.Fatal("no saved session")
+	}
+	if shouldAutoApplySaved(true, "abc", "xyz") {
+		t.Fatal("pending changes")
+	}
+}
+
 func TestPauseTimerIcon(t *testing.T) {
 	if name, tip := pauseTimerIcon(true); name != "media-playback-start" || tip != "STATUS_PAUSED" {
 		t.Fatalf("paused = %s %s", name, tip)
