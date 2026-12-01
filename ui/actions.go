@@ -418,6 +418,7 @@ func (a *App) onPauseTimer() {
 		return
 	}
 	a.setPauseTimer(a.pauseBtn.IsChecked())
+	a.applyPauseNow()
 }
 
 func (a *App) onVisibility() {
@@ -431,11 +432,38 @@ func (a *App) onVisibility() {
 	}
 	a.updateApply()
 	a.refreshScreensaver()
-	if !a.settings.HideDiscord || !a.rpc.Connected() || a.built == nil {
+	a.applyVisibilityNow()
+}
+
+// hideClearsDiscord reports that the hide button should take the status off
+// Discord. The button is the only switch. Hide from Discord is not required.
+func hideClearsDiscord(activity bool) bool {
+	return !activity
+}
+
+// pauseAppliesNow reports that the pause button can write the clock at once.
+// A hidden status stays off Discord until the hide button is released.
+func pauseAppliesNow(activity, hasActivity bool) bool {
+	return activity && hasActivity
+}
+
+// applyVisibilityNow shows or clears the Discord status as soon as the hide
+// button changes. A hidden status is cleared. Showing it again sends the
+// last applied activity, with a frozen clock when the pause button is set.
+func (a *App) applyVisibilityNow() {
+	if !a.rpc.Connected() || a.built == nil {
 		return
 	}
 	show := a.settings.Activity
 	act := *a.built
+	if show && a.settings.PauseTimer {
+		act.StartTimestamp, act.EndTimestamp = a.presenceTimestamps()
+		a.clockSent = time.Now()
+		a.clockSentStart = act.StartTimestamp
+		a.clockSentEnd = act.EndTimestamp
+		a.clockDirty = false
+		a.clockFailed = false
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -448,9 +476,57 @@ func (a *App) onVisibility() {
 		mainthread.Start(func() {
 			if err != nil {
 				a.debug("toggle activity: %v", err)
+				return
+			}
+			if show && a.built != nil && a.settings.PauseTimer {
+				next := *a.built
+				next.StartTimestamp = act.StartTimestamp
+				next.EndTimestamp = act.EndTimestamp
+				a.built = &next
+				a.applied = a.fingerprint()
 			}
 			a.updateApply()
 			a.refreshScreensaver()
+		})
+	}()
+}
+
+// applyPauseNow writes the frozen or running clock as soon as the pause
+// button changes. A hidden status stays off Discord.
+func (a *App) applyPauseNow() {
+	if !a.settings.Activity || !a.rpc.Connected() || a.built == nil {
+		return
+	}
+	start, end := a.presenceTimestamps()
+	a.clockSent = time.Now()
+	a.clockSentStart = start
+	a.clockSentEnd = end
+	a.clockDirty = false
+	a.clockFailed = false
+	act := *a.built
+	act.StartTimestamp = start
+	act.EndTimestamp = end
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		err := a.rpc.SetActivity(ctx, &act)
+		mainthread.Start(func() {
+			if err != nil {
+				a.clockFailed = true
+				a.clockFailStart = start
+				a.clockFailEnd = end
+				a.debug("pause activity: %v", err)
+				return
+			}
+			if a.built == nil || !a.rpc.Connected() || !a.settings.Activity {
+				return
+			}
+			next := *a.built
+			next.StartTimestamp = start
+			next.EndTimestamp = end
+			a.built = &next
+			a.applied = a.fingerprint()
+			a.updateApply()
 		})
 	}()
 }
@@ -463,7 +539,7 @@ func (a *App) syncAppliedClock() {
 	if a.clockSync || a.built == nil || !a.rpc.Connected() {
 		return
 	}
-	if !a.settings.Activity && a.settings.HideDiscord {
+	if !a.settings.Activity {
 		return
 	}
 	start, end := a.presenceTimestamps()
@@ -508,7 +584,7 @@ func (a *App) syncAppliedClock() {
 			if a.built == nil || !a.rpc.Connected() || !a.settings.PauseTimer {
 				return
 			}
-			if !a.settings.Activity && a.settings.HideDiscord {
+			if !a.settings.Activity {
 				return
 			}
 			if !a.clockStatusApplied() {

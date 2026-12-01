@@ -417,9 +417,9 @@ func (a *App) updateElapsed() {
 	hold, syncWhenApplied := pauseTick(a.settings.PauseTimer, !a.settings.Activity)
 	if hold {
 		a.holdPausedClock()
-		// Hide from Discord already cleared the activity. Pause alone leaves it
+		// A hidden status is already off Discord. A visible paused clock stays
 		// up, so the frozen timestamps have to be written or Discord counts on.
-		if !a.settings.HideDiscord {
+		if a.settings.Activity {
 			a.syncAppliedClock()
 		}
 		return
