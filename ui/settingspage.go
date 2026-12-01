@@ -112,18 +112,12 @@ func (a *App) buildSettings() *qt6.QWidget {
 	hideLay := qt6.NewQVBoxLayout(hideWrap)
 	hideLay.SetContentsMargins(0, 0, 0, 0)
 	hideLay.SetSpacing(2)
-	a.hidePause = qt6.NewQCheckBox4(a.tr.T("HIDE_PAUSE"), hideWrap)
-	a.hideDiscord = qt6.NewQCheckBox4(a.tr.T("HIDE_DISCORD"), hideWrap)
 	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("HIDE_AUTO_UNHIDE"), hideWrap)
-	a.hidePause.OnToggled(func(on bool) { a.setPauseTimer(on) })
-	a.hideDiscord.OnToggled(func(on bool) { a.setHideDiscord(on) })
 	a.autoUnhide.OnToggled(func(on bool) {
 		if !a.silent {
 			a.settings.AutoUnhide = on
 		}
 	})
-	hideLay.AddWidget(a.hidePause.QWidget)
-	hideLay.AddWidget(a.hideDiscord.QWidget)
 	hideLay.AddWidget(a.autoUnhide.QWidget)
 	addFormRow(presForm, 3, a.tr.T("HIDE_BEHAVIOR"), hideWrap, nil)
 
@@ -329,12 +323,6 @@ func (a *App) loadSettingsIntoUI() {
 	a.selectComboData(a.autoConn, string(a.settings.AutoConnect))
 	a.keepOn.SetChecked(a.settings.KeepOn)
 	a.debugOn.SetChecked(a.settings.DebugLog)
-	if a.hidePause != nil {
-		a.hidePause.SetChecked(a.settings.PauseTimer)
-	}
-	if a.hideDiscord != nil {
-		a.hideDiscord.SetChecked(a.settings.HideDiscord)
-	}
 	if a.autoUnhide != nil {
 		a.autoUnhide.SetChecked(a.settings.AutoUnhide)
 	}

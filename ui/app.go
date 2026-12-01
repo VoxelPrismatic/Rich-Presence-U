@@ -79,6 +79,7 @@ type App struct {
 	userName      *qt6.QLabel
 	userStatus    *qt6.QLabel
 	applyBtn      *qt6.QPushButton
+	pauseBtn      *qt6.QPushButton
 	visBtn        *qt6.QPushButton
 	cfgBtn        *qt6.QPushButton
 
@@ -91,8 +92,6 @@ type App struct {
 	keepOn       *qt6.QCheckBox
 	debugOn      *qt6.QCheckBox
 	autoConnHelp *qt6.QToolButton
-	hidePause    *qt6.QCheckBox
-	hideDiscord  *qt6.QCheckBox
 	autoUnhide   *qt6.QCheckBox
 	igdbID       *qt6.QLineEdit
 	igdbSecret   *qt6.QLineEdit

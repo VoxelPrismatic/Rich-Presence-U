@@ -49,31 +49,38 @@ func (a *App) updateApply() {
 	}
 }
 
-func visibilityIcon(pauseMode, counting bool) (name, tip string) {
-	if pauseMode {
-		if counting {
-			return "media-playback-start", "STATUS_COUNTING"
-		}
+func pauseTimerIcon(paused bool) (name, tip string) {
+	if paused {
 		return "media-playback-pause", "STATUS_PAUSED"
 	}
-	if counting {
+	return "media-playback-start", "STATUS_COUNTING"
+}
+
+func visibilityIcon(visible bool) (name, tip string) {
+	if visible {
 		return "view-visible", "STATUS_ENABLED"
 	}
 	return "view-visible-off", "STATUS_DISABLED"
 }
 
-// visibilityPressed is the button's checked state. Pause and hidden are
-// pressed, so the usual counting or visible state keeps a normal background.
+// visibilityPressed is the button's checked state. Hidden is pressed, so the
+// usual visible state keeps a normal background.
 func visibilityPressed(activity bool) bool {
 	return !activity
 }
 
 func (a *App) refreshVisibility() {
+	if a.pauseBtn != nil {
+		a.pauseBtn.SetChecked(a.settings.PauseTimer)
+		name, tip := pauseTimerIcon(a.settings.PauseTimer)
+		a.pauseBtn.SetIcon(iconNamed(name, name))
+		a.pauseBtn.SetToolTip(a.tr.T(tip))
+	}
 	if a.visBtn == nil {
 		return
 	}
 	a.visBtn.SetChecked(visibilityPressed(a.settings.Activity))
-	name, tip := visibilityIcon(!a.settings.HideDiscord, a.settings.Activity)
+	name, tip := visibilityIcon(a.settings.Activity)
 	a.visBtn.SetIcon(iconNamed(name, name))
 	a.visBtn.SetToolTip(a.tr.T(tip))
 }
@@ -281,6 +288,13 @@ func (a *App) pushStatus() {
 			a.persist()
 		})
 	}()
+}
+
+func (a *App) onPauseTimer() {
+	if a.pauseBtn == nil {
+		return
+	}
+	a.setPauseTimer(a.pauseBtn.IsChecked())
 }
 
 func (a *App) onVisibility() {
