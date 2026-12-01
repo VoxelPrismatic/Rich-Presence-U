@@ -96,6 +96,27 @@ func TestVisibilityPressed(t *testing.T) {
 	}
 }
 
+func TestHideClearsDiscord(t *testing.T) {
+	if !hideClearsDiscord(false) {
+		t.Fatal("a pressed hide button clears Discord")
+	}
+	if hideClearsDiscord(true) {
+		t.Fatal("a visible status stays on Discord")
+	}
+}
+
+func TestPauseAppliesNow(t *testing.T) {
+	if !pauseAppliesNow(true, true) {
+		t.Fatal("a visible connected status writes the pause immediately")
+	}
+	if pauseAppliesNow(false, true) {
+		t.Fatal("a hidden status stays off Discord")
+	}
+	if pauseAppliesNow(true, false) {
+		t.Fatal("nothing is on Discord yet")
+	}
+}
+
 func TestShouldIdleApply(t *testing.T) {
 	if !shouldIdleApply(true, false, true, false) {
 		t.Fatal("unsynced and connected should wait to apply")
