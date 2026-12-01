@@ -97,10 +97,10 @@ func TestVisibilityPressed(t *testing.T) {
 }
 
 func TestPauseTimerIcon(t *testing.T) {
-	if name, tip := pauseTimerIcon(true); name != "media-playback-pause" || tip != "STATUS_PAUSED" {
+	if name, tip := pauseTimerIcon(true); name != "media-playback-start" || tip != "STATUS_PAUSED" {
 		t.Fatalf("paused = %s %s", name, tip)
 	}
-	if name, tip := pauseTimerIcon(false); name != "media-playback-start" || tip != "STATUS_COUNTING" {
+	if name, tip := pauseTimerIcon(false); name != "media-playback-pause" || tip != "STATUS_COUNTING" {
 		t.Fatalf("counting = %s %s", name, tip)
 	}
 }

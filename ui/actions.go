@@ -49,11 +49,13 @@ func (a *App) updateApply() {
 	}
 }
 
+// pauseTimerIcon shows the action the button will take. A running timer shows
+// pause bars; a paused timer shows the play triangle.
 func pauseTimerIcon(paused bool) (name, tip string) {
 	if paused {
-		return "media-playback-pause", "STATUS_PAUSED"
+		return "media-playback-start", "STATUS_PAUSED"
 	}
-	return "media-playback-start", "STATUS_COUNTING"
+	return "media-playback-pause", "STATUS_COUNTING"
 }
 
 func visibilityIcon(visible bool) (name, tip string) {

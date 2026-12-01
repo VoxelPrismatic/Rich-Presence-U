@@ -153,11 +153,11 @@ i'm not fond of the original UI, so I want to make it mirror the discord UI a bi
         - title "Apply status on Discord"
     - qt: button
       - timer counting
-        - icon: "media-playback-start" assets/light/actions/media-playback-start.svg
+        - icon: "media-playback-pause" assets/light/actions/media-playback-pause.svg
         - title "Timer counting"
       - timer paused
         - pressed
-        - icon: "media-playback-pause" assets/light/actions/media-playback-pause.svg
+        - icon: "media-playback-start" assets/light/actions/media-playback-start.svg
         - title "Timer paused"
     - qt: button
       - visibility enabled
