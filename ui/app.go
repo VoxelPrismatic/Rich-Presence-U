@@ -99,6 +99,8 @@ type App struct {
 	autoConnHelp  *qt6.QToolButton
 	autoUnhide    *qt6.QCheckBox
 	resumeOnApply *qt6.QCheckBox
+	idleApply     *qt6.QCheckBox
+	idleTimer     *qt6.QTimer
 	igdbID       *qt6.QLineEdit
 	igdbSecret   *qt6.QLineEdit
 	igdbStatus   *qt6.QLabel

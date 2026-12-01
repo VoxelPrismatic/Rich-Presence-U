@@ -122,6 +122,7 @@ func (a *App) buildSettings() *qt6.QWidget {
 	hideLay.SetSpacing(2)
 	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("APPLY_UNHIDE"), hideWrap)
 	a.resumeOnApply = qt6.NewQCheckBox4(a.tr.T("APPLY_RESUME_TIMER"), hideWrap)
+	a.idleApply = qt6.NewQCheckBox4(a.tr.T("APPLY_IDLE"), hideWrap)
 	a.autoUnhide.OnToggled(func(on bool) {
 		if !a.silent {
 			a.settings.AutoUnhide = on
@@ -132,8 +133,22 @@ func (a *App) buildSettings() *qt6.QWidget {
 			a.settings.ResumeOnApply = on
 		}
 	})
+	a.idleApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.IdleApply = on
+			a.armIdleApply()
+		}
+	})
 	hideLay.AddWidget(a.autoUnhide.QWidget)
 	hideLay.AddWidget(a.resumeOnApply.QWidget)
+	idleRow := qt6.NewQWidget2()
+	idleLay := qt6.NewQHBoxLayout(idleRow)
+	idleLay.SetContentsMargins(0, 0, 0, 0)
+	idleLay.SetSpacing(4)
+	idleLay.AddWidget(a.idleApply.QWidget)
+	idleLay.AddWidget(a.helpButton(a.tr.T("APPLY_IDLE_HINT")).QWidget)
+	idleLay.AddStretch()
+	hideLay.AddWidget(idleRow)
 	addFormRow(presForm, 4, a.tr.T("APPLY_BEHAVIOR"), hideWrap, nil)
 
 	dataWrap := qt6.NewQWidget2()
@@ -346,6 +361,9 @@ func (a *App) loadSettingsIntoUI() {
 	}
 	if a.resumeOnApply != nil {
 		a.resumeOnApply.SetChecked(a.settings.ResumeOnApply)
+	}
+	if a.idleApply != nil {
+		a.idleApply.SetChecked(a.settings.IdleApply)
 	}
 	a.refreshAutoConnectHint()
 	if a.igdbID != nil {

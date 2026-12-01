@@ -96,6 +96,24 @@ func TestVisibilityPressed(t *testing.T) {
 	}
 }
 
+func TestShouldIdleApply(t *testing.T) {
+	if !shouldIdleApply(true, false, true, false) {
+		t.Fatal("unsynced and connected should wait to apply")
+	}
+	if shouldIdleApply(false, false, true, false) {
+		t.Fatal("option off")
+	}
+	if shouldIdleApply(true, true, true, false) {
+		t.Fatal("busy")
+	}
+	if shouldIdleApply(true, false, false, false) {
+		t.Fatal("disconnected")
+	}
+	if shouldIdleApply(true, false, true, true) {
+		t.Fatal("already applied")
+	}
+}
+
 func TestShouldAutoApplySaved(t *testing.T) {
 	if !shouldAutoApplySaved(true, "abc", "abc") {
 		t.Fatal("a clean saved session should apply again")

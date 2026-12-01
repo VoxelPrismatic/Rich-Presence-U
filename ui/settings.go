@@ -28,6 +28,7 @@ type Settings struct {
 	HideDiscord     bool        `json:"hide_discord"`
 	AutoUnhide      bool        `json:"auto_unhide,omitempty"`
 	ResumeOnApply   bool        `json:"resume_on_apply,omitempty"`
+	IdleApply       bool        `json:"idle_apply,omitempty"`
 	Region          nso.Region  `json:"region"`
 	WindowW         int         `json:"window_w"`
 	WindowH         int         `json:"window_h"`

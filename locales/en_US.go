@@ -117,6 +117,8 @@ var EnUS = map[string]string{
 	"APPLY_BEHAVIOR":           "Apply behavior",
 	"APPLY_UNHIDE":             "Unhide",
 	"APPLY_RESUME_TIMER":       "Resume timer",
+	"APPLY_IDLE":               "Apply after inactivity",
+	"APPLY_IDLE_HINT":          "Unsynced changes are applied after 15 seconds without edits.",
 	"SETTINGS_GAME_SEARCH":     "Game Search",
 	"SETTINGS_TITLE":           "Settings",
 	"STATUS_APPLIED":           "No pending changes",

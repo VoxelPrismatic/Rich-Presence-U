@@ -67,6 +67,7 @@ func Main() {
 
 	a.initClockTimer()
 	a.initConnectPoll()
+	a.initIdleApply()
 
 	a.win.Show()
 	a.syncConnectPoll()

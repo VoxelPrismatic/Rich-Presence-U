@@ -47,6 +47,7 @@ func (a *App) updateApply() {
 	} else {
 		a.userStatus.SetText(a.tr.T("USER_DISCONNECTED"))
 	}
+	a.armIdleApply()
 }
 
 // pauseTimerIcon shows the action the button will take. A running timer shows
@@ -121,7 +122,7 @@ func (a *App) onApply() {
 		a.connect(false)
 		return
 	}
-	a.applyBehaviors()
+	a.applyBehaviors(true)
 	if !a.settings.Activity && a.settings.HideDiscord && !a.warnHide {
 		a.warnHide = true
 		qt6.QMessageBox_Information(a.win.QWidget, a.tr.T("INVISIBLE_STATUS_TITLE"), popupText(a.tr.T("INVISIBLE_STATUS_HINT")))
@@ -130,8 +131,9 @@ func (a *App) onApply() {
 }
 
 // applyBehaviors runs the Apply behavior options before a connected apply.
-// Unhide turns the status on. Resume timer clears a paused timer.
-func (a *App) applyBehaviors() {
+// Unhide turns the status on. Resume timer clears a paused timer, and only
+// the Apply button does that. An idle apply leaves the pause button set.
+func (a *App) applyBehaviors(resumeTimer bool) {
 	changed := false
 	if a.settings.AutoUnhide && !a.settings.Activity {
 		a.settings.Activity = true
@@ -139,7 +141,7 @@ func (a *App) applyBehaviors() {
 		a.clockDirty = false
 		changed = true
 	}
-	if a.settings.ResumeOnApply && a.settings.PauseTimer {
+	if resumeTimer && a.settings.ResumeOnApply && a.settings.PauseTimer {
 		a.setPauseTimer(false)
 		changed = true
 	}
@@ -150,7 +152,88 @@ func (a *App) applyBehaviors() {
 	a.refreshScreensaver()
 }
 
-const connectPollEvery = 5 * time.Second
+const (
+	connectPollEvery = 5 * time.Second
+	idleApplyAfter   = 15 * time.Second
+)
+
+func (a *App) initIdleApply() {
+	if a.win == nil || a.idleTimer != nil {
+		return
+	}
+	a.idleTimer = qt6.NewQTimer2(a.win.QObject)
+	a.idleTimer.SetSingleShot(true)
+	a.idleTimer.SetInterval(int(idleApplyAfter / time.Millisecond))
+	a.idleTimer.OnTimeout(func() { a.onIdleApply() })
+}
+
+// armIdleApply starts the 15-second wait when the form has unsynced changes.
+// Each edit calls this again, so the wait restarts from the last change.
+func (a *App) armIdleApply() {
+	a.initIdleApply()
+	if a.idleTimer == nil {
+		return
+	}
+	if !shouldIdleApply(a.settings.IdleApply, a.busy, a.rpc.Connected(), a.statusApplied()) {
+		a.idleTimer.Stop()
+		return
+	}
+	a.idleTimer.Start2()
+}
+
+func (a *App) onIdleApply() {
+	if !shouldIdleApply(a.settings.IdleApply, a.busy, a.rpc.Connected(), a.statusApplied()) {
+		return
+	}
+	wasPaused := a.settings.PauseTimer
+	wasHidden := !a.settings.Activity
+	a.applyBehaviors(false)
+	// The hide button still wins. Unhide only runs when that box is checked,
+	// and a hidden status is cleared rather than published.
+	if wasHidden && !a.settings.Activity && a.settings.HideDiscord {
+		a.pushHiddenStatus()
+		return
+	}
+	a.pushStatus()
+	if wasPaused {
+		a.keepPausedAfterApply()
+	}
+}
+
+// pushHiddenStatus writes the pending form without putting it on Discord.
+// Hide from Discord clears the activity. Otherwise the status stays as it is.
+func (a *App) pushHiddenStatus() {
+	if a.settings.HideDiscord {
+		a.pushStatus()
+		return
+	}
+	a.rememberGame()
+	a.applied = a.fingerprint()
+	a.appliedBody = a.fingerprintBody()
+	a.sessionApplied = a.applied
+	a.appliedSys = a.sysKey()
+	a.appliedGame = a.sys().Game
+	a.updateApply()
+	a.persist()
+}
+
+// keepPausedAfterApply leaves the pause button set after an idle apply.
+// pushStatus starts the local clock so Discord can count, then stops it again.
+func (a *App) keepPausedAfterApply() {
+	if a.clk.running {
+		a.clk.running = false
+		if a.clk.timer != nil {
+			a.clk.timer.Stop()
+		}
+	}
+	a.clockDirty = true
+	a.clockFailed = false
+}
+
+// shouldIdleApply reports that unsynced changes can be sent after a quiet wait.
+func shouldIdleApply(enabled, busy, connected, applied bool) bool {
+	return enabled && !busy && connected && !applied
+}
 
 func (a *App) initConnectPoll() {
 	if a.win == nil {
@@ -245,6 +328,9 @@ func (a *App) connect(andPush bool) {
 }
 
 func (a *App) pushStatus() {
+	if a.idleTimer != nil {
+		a.idleTimer.Stop()
+	}
 	a.rememberGame()
 	a.commitClockForApply()
 	// The payload and the fingerprint have to include the clock that this
