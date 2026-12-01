@@ -116,7 +116,7 @@ func (a *App) onApply() {
 		a.connect(false)
 		return
 	}
-	a.unhideForApply()
+	a.applyBehaviors()
 	if !a.settings.Activity && a.settings.HideDiscord && !a.warnHide {
 		a.warnHide = true
 		qt6.QMessageBox_Information(a.win.QWidget, a.tr.T("INVISIBLE_STATUS_TITLE"), popupText(a.tr.T("INVISIBLE_STATUS_HINT")))
@@ -124,14 +124,23 @@ func (a *App) onApply() {
 	a.pushStatus()
 }
 
-// unhideForApply turns the status on before a connected apply when that option is set.
-func (a *App) unhideForApply() {
-	if !a.settings.AutoUnhide || a.settings.Activity {
+// applyBehaviors runs the Apply behavior options before a connected apply.
+// Unhide turns the status on. Resume timer clears a paused timer.
+func (a *App) applyBehaviors() {
+	changed := false
+	if a.settings.AutoUnhide && !a.settings.Activity {
+		a.settings.Activity = true
+		a.clk.heldOK = false
+		a.clockDirty = false
+		changed = true
+	}
+	if a.settings.ResumeOnApply && a.settings.PauseTimer {
+		a.setPauseTimer(false)
+		changed = true
+	}
+	if !changed {
 		return
 	}
-	a.settings.Activity = true
-	a.clk.heldOK = false
-	a.clockDirty = false
 	a.refreshVisibility()
 	a.refreshScreensaver()
 }

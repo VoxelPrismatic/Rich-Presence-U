@@ -112,14 +112,21 @@ func (a *App) buildSettings() *qt6.QWidget {
 	hideLay := qt6.NewQVBoxLayout(hideWrap)
 	hideLay.SetContentsMargins(0, 0, 0, 0)
 	hideLay.SetSpacing(2)
-	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("HIDE_AUTO_UNHIDE"), hideWrap)
+	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("APPLY_UNHIDE"), hideWrap)
+	a.resumeOnApply = qt6.NewQCheckBox4(a.tr.T("APPLY_RESUME_TIMER"), hideWrap)
 	a.autoUnhide.OnToggled(func(on bool) {
 		if !a.silent {
 			a.settings.AutoUnhide = on
 		}
 	})
+	a.resumeOnApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.ResumeOnApply = on
+		}
+	})
 	hideLay.AddWidget(a.autoUnhide.QWidget)
-	addFormRow(presForm, 3, a.tr.T("HIDE_BEHAVIOR"), hideWrap, nil)
+	hideLay.AddWidget(a.resumeOnApply.QWidget)
+	addFormRow(presForm, 3, a.tr.T("APPLY_BEHAVIOR"), hideWrap, nil)
 
 	dataWrap := qt6.NewQWidget2()
 	dw := qt6.NewQHBoxLayout(dataWrap)
@@ -325,6 +332,9 @@ func (a *App) loadSettingsIntoUI() {
 	a.debugOn.SetChecked(a.settings.DebugLog)
 	if a.autoUnhide != nil {
 		a.autoUnhide.SetChecked(a.settings.AutoUnhide)
+	}
+	if a.resumeOnApply != nil {
+		a.resumeOnApply.SetChecked(a.settings.ResumeOnApply)
 	}
 	a.refreshAutoConnectHint()
 	if a.igdbID != nil {

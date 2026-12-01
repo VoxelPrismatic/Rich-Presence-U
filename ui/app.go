@@ -91,8 +91,9 @@ type App struct {
 	connectGen   int
 	keepOn       *qt6.QCheckBox
 	debugOn      *qt6.QCheckBox
-	autoConnHelp *qt6.QToolButton
-	autoUnhide   *qt6.QCheckBox
+	autoConnHelp  *qt6.QToolButton
+	autoUnhide    *qt6.QCheckBox
+	resumeOnApply *qt6.QCheckBox
 	igdbID       *qt6.QLineEdit
 	igdbSecret   *qt6.QLineEdit
 	igdbStatus   *qt6.QLabel
