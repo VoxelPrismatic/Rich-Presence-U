@@ -64,6 +64,6 @@ func (a *App) helpButton(tip string) *qt6.QToolButton {
 	b.SetToolTip(tip)
 	b.SetFocusPolicy(qt6.NoFocus)
 	b.SetCursor(qt6.NewQCursor2(qt6.WhatsThisCursor))
-	a.helpBtns = append(a.helpBtns, b)
+	a.settingsUI.helpBtns = append(a.settingsUI.helpBtns, b)
 	return b
 }

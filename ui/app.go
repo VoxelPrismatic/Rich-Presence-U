@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"log"
 	"strings"
-	"time"
 
 	"github.com/mappu/miqt/qt6"
 	"github.com/mappu/miqt/qt6/mainthread"
@@ -17,114 +16,30 @@ import (
 )
 
 type App struct {
-	tr          *i18n
-	log         logger
-	nso         *nso.Client
-	igdbAPI     *igdb.Client
-	rpc         *discord.Client
-	settings    Settings
-	systems     map[string]*SystemState
-	clk         playClock
-	applied     string
-	appliedBody string
-	built       *discord.Activity
-	// sessionApplied is the clean applied fingerprint from the last Discord
-	// session. A disconnect clears applied, so this is what Auto apply uses
-	// to put that same status back.
-	sessionApplied string
-	clockSync      bool
-	clockDirty     bool
-	clockFailed    bool
-	clockFailStart int64
-	clockFailEnd   int64
-	clockSent      time.Time
-	clockSentStart int64
-	clockSentEnd   int64
-	busy           bool
-	silent         bool
-	warnHide       bool
-	inhibit        inhibitor
+	tr       *i18n
+	log      logger
+	nso      *nso.Client
+	igdbAPI  *igdb.Client
+	rpc      *discord.Client
+	settings Settings
+	systems  map[string]*SystemState
+	clk      playClock
+	session  discordSession
+	busy     bool
+	silent   bool
+	inhibit  inhibitor
 
-	win           *qt6.QMainWindow
-	stack         *qt6.QStackedWidget
-	cover         *qt6.QLabel
-	system        *qt6.QComboBox
-	platModel     *platformModel
-	platPopup     *qt6.QWidget
-	platList      *qt6.QListView
-	platBack      *qt6.QToolButton
-	platCrumb     *qt6.QLabel
-	platSearch    *qt6.QLineEdit
-	platHits      *qt6.QStandardItemModel
-	platSearching bool
-	platSavedRoot uintptr
-	platHasSaved  bool
-	game          *qt6.QComboBox
-	region        *qt6.QComboBox
-	infoBtn       *qt6.QPushButton
-	desc          *qt6.QComboBox
-	partyOn       *qt6.QCheckBox
-	partyBox      *qt6.QWidget
-	noParty       *qt6.QLabel
-	partySize     *qt6.QSpinBox
-	partyMax      *qt6.QSpinBox
-	// appliedSys and appliedGame are the platform and title last sent to Discord.
-	appliedSys    string
-	appliedGame   string
-	fcPrefix      *qt6.QLabel
-	fcA, fcB, fcC *qt6.QLineEdit
-	nnid          *qt6.QLineEdit
-	nnidLabel     *qt6.QLabel
-	fcRow         *qt6.QWidget
-	nnidRow       *qt6.QWidget
-	tagIcon       *qt6.QCheckBox
-	preserve      *qt6.QCheckBox
-	avatar        *qt6.QLabel
-	userName      *qt6.QLabel
-	userStatus    *qt6.QLabel
-	applyBtn      *qt6.QPushButton
-	pauseBtn      *qt6.QPushButton
-	visBtn        *qt6.QPushButton
-	cfgBtn        *qt6.QPushButton
+	win   *qt6.QMainWindow
+	stack *qt6.QStackedWidget
+	main  mainWidgets
+	plat  platformPicker
+	game  gamePicker
+	party partyWidgets
+	idTag tagWidgets
+	bar   presenceBar
 
-	langCombo      *qt6.QComboBox
-	prefRegion     *qt6.QComboBox
-	autoConn       *qt6.QComboBox
-	applyStartup   *qt6.QCheckBox
-	applyReconnect *qt6.QCheckBox
-	pollTimer      *qt6.QTimer
-	polling        bool
-	connectGen     int
-	keepOn         *qt6.QCheckBox
-	debugOn        *qt6.QCheckBox
-	autoConnHelp   *qt6.QToolButton
-	autoUnhide     *qt6.QCheckBox
-	resumeOnApply  *qt6.QCheckBox
-	idleApply      *qt6.QCheckBox
-	idleTimer      *qt6.QTimer
-	startupStatus  *qt6.QComboBox
-	startupTimer   *qt6.QComboBox
-	igdbID         *qt6.QLineEdit
-	igdbSecret     *qt6.QLineEdit
-	igdbStatus     *qt6.QLabel
-	igdbTestGen    int
-	dataCombo      *qt6.QComboBox
-	dataBtn        *qt6.QPushButton
-	settingsBack   *qt6.QPushButton
-	descIcon       *qt6.QLabel
-	platFind       *qt6.QAction
-	helpBtns       []*qt6.QToolButton
-	aboutTable     *qt6.QTableWidget
-
-	searchTimer     *qt6.QTimer
-	searchHits      []nso.Game
-	searchGen       int
-	gameHighlight   string
-	gameTyped       string
-	gameNav         bool
-	relayingGameKey bool
-	thumbCancel     context.CancelFunc
-	gameThumbs      map[string]*qt6.QPixmap
+	settingsUI settingsWidgets
+	search     gameSearch
 }
 
 func (a *App) sysKey() string {
@@ -294,14 +209,14 @@ func (a *App) hashPresence(p discord.Presence) string {
 // clockStatusApplied reports that the form matches the last status sent to
 // Discord, ignoring the play-clock timestamps.
 func (a *App) clockStatusApplied() bool {
-	return a.appliedBody != "" && a.fingerprintBody() == a.appliedBody
+	return a.session.appliedBody != "" && a.fingerprintBody() == a.session.appliedBody
 }
 
 func (a *App) statusApplied() bool {
-	if a.fingerprint() == a.applied {
+	if a.fingerprint() == a.session.applied {
 		return true
 	}
-	return a.settings.PauseTimer && a.clockStatusApplied()
+	return a.settings.view().Paused && a.clockStatusApplied()
 }
 
 func (a *App) persist() {
@@ -336,14 +251,14 @@ func (a *App) debug(format string, args ...any) {
 }
 
 func (a *App) refreshScreensaver() {
-	on := a.settings.KeepOn && a.settings.Activity && a.rpc.Connected() && a.built != nil
+	on := a.settings.KeepOn && a.settings.view().Shown && a.rpc.Connected() && a.session.built != nil
 	a.inhibit.Set(on)
 }
 
 func (a *App) loadCover() {
 	game, ok := a.currentGame()
 	if !ok {
-		a.cover.SetPixmap(qt6.NewQPixmap())
+		a.main.cover.SetPixmap(qt6.NewQPixmap())
 		return
 	}
 	id := game.ID
@@ -356,14 +271,14 @@ func (a *App) loadCover() {
 				return
 			}
 			if err != nil {
-				a.cover.SetPixmap(qt6.NewQPixmap())
+				a.main.cover.SetPixmap(qt6.NewQPixmap())
 				return
 			}
 			pix := qt6.NewQPixmap4(path)
 			if pix.IsNull() {
 				return
 			}
-			a.cover.SetPixmap(maskPixmap(pix, coverSize, 8))
+			a.main.cover.SetPixmap(maskPixmap(pix, coverSize, 8))
 		})
 	}()
 }

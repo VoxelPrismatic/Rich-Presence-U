@@ -61,27 +61,27 @@ func (a *App) buildMain() *qt6.QWidget {
 func (a *App) buildGameRow() *qt6.QHBoxLayout {
 
 	gameRow := qt6.NewQHBoxLayout2()
-	a.game = qt6.NewQComboBox2()
-	a.game.SetEditable(true)
-	a.game.SetInsertPolicy(qt6.QComboBox__NoInsert)
-	a.game.SetPlaceholderText(a.tr.T("GAME_HINT_TYPE"))
-	a.game.SetToolTip(a.tr.T("GAME_TITLE"))
+	a.game.combo = qt6.NewQComboBox2()
+	a.game.combo.SetEditable(true)
+	a.game.combo.SetInsertPolicy(qt6.QComboBox__NoInsert)
+	a.game.combo.SetPlaceholderText(a.tr.T("GAME_HINT_TYPE"))
+	a.game.combo.SetToolTip(a.tr.T("GAME_TITLE"))
 	a.setupGameSearch()
-	a.region = qt6.NewQComboBox2()
-	a.region.AddItem3(a.tr.T("RENAME_DEFAULT"), qt6.NewQVariant11(""))
-	a.region.AddItem3(a.tr.T("REGION_US"), qt6.NewQVariant11("US"))
-	a.region.AddItem3(a.tr.T("REGION_EU"), qt6.NewQVariant11("EU"))
-	a.region.AddItem3(a.tr.T("REGION_JP"), qt6.NewQVariant11("JP"))
-	a.region.OnCurrentIndexChanged(func(index int) {
+	a.game.region = qt6.NewQComboBox2()
+	a.game.region.AddItem3(a.tr.T("RENAME_DEFAULT"), qt6.NewQVariant11(""))
+	a.game.region.AddItem3(a.tr.T("REGION_US"), qt6.NewQVariant11("US"))
+	a.game.region.AddItem3(a.tr.T("REGION_EU"), qt6.NewQVariant11("EU"))
+	a.game.region.AddItem3(a.tr.T("REGION_JP"), qt6.NewQVariant11("JP"))
+	a.game.region.OnCurrentIndexChanged(func(index int) {
 		if a.silent {
 			return
 		}
-		data := a.region.ItemData(index).ToString()
+		data := a.game.region.ItemData(index).ToString()
 		if game, ok := a.currentGame(); ok && data != "" {
 			r, valid := nso.ParseRegion(data)
 			if !valid || !game.HasTitle(r) {
 				a.silent = true
-				a.selectComboData(a.region, "")
+				a.selectComboData(a.game.region, "")
 				a.silent = false
 				return
 			}
@@ -92,12 +92,12 @@ func (a *App) buildGameRow() *qt6.QHBoxLayout {
 		a.refreshGameUI()
 		a.updateApply()
 	})
-	a.infoBtn = qt6.NewQPushButton2()
-	a.infoBtn.SetCursor(qt6.NewQCursor2(qt6.PointingHandCursor))
-	a.infoBtn.OnClicked(func() { a.openGameInfo() })
-	gameRow.AddWidget2(a.game.QWidget, 1)
-	gameRow.AddWidget(a.region.QWidget)
-	gameRow.AddWidget(a.infoBtn.QWidget)
+	a.game.infoBtn = qt6.NewQPushButton2()
+	a.game.infoBtn.SetCursor(qt6.NewQCursor2(qt6.PointingHandCursor))
+	a.game.infoBtn.OnClicked(func() { a.openGameInfo() })
+	gameRow.AddWidget2(a.game.combo.QWidget, 1)
+	gameRow.AddWidget(a.game.region.QWidget)
+	gameRow.AddWidget(a.game.infoBtn.QWidget)
 
 	return gameRow
 }
@@ -106,12 +106,12 @@ func (a *App) buildDescRow() *qt6.QHBoxLayout {
 	descRow := qt6.NewQHBoxLayout2()
 	pub := qt6.NewQLabel2()
 	pub.SetPixmap(iconPublic().Pixmap2(16, 16))
-	a.descIcon = pub
-	a.desc = qt6.NewQComboBox2()
-	a.desc.SetToolTip(a.tr.T("SHORT_DESC"))
-	a.desc.SetEditable(true)
-	a.desc.SetInsertPolicy(qt6.QComboBox__NoInsert)
-	a.desc.OnCurrentTextChanged(func(text string) {
+	a.game.descIcon = pub
+	a.game.desc = qt6.NewQComboBox2()
+	a.game.desc.SetToolTip(a.tr.T("SHORT_DESC"))
+	a.game.desc.SetEditable(true)
+	a.game.desc.SetInsertPolicy(qt6.QComboBox__NoInsert)
+	a.game.desc.OnCurrentTextChanged(func(text string) {
 		if a.silent {
 			return
 		}
@@ -121,38 +121,38 @@ func (a *App) buildDescRow() *qt6.QHBoxLayout {
 		a.updateApply()
 	})
 	descRow.AddWidget(pub.QWidget)
-	descRow.AddWidget2(a.desc.QWidget, 1)
+	descRow.AddWidget2(a.game.desc.QWidget, 1)
 
 	return descRow
 }
 
 func (a *App) buildPartyRow() *qt6.QHBoxLayout {
 	partyRow := qt6.NewQHBoxLayout2()
-	a.partyOn = qt6.NewQCheckBox2()
-	a.noParty = qt6.NewQLabel3(a.tr.T("NO_PARTY"))
-	a.partyBox = qt6.NewQWidget2()
-	pl := qt6.NewQHBoxLayout(a.partyBox)
+	a.party.on = qt6.NewQCheckBox2()
+	a.party.empty = qt6.NewQLabel3(a.tr.T("NO_PARTY"))
+	a.party.box = qt6.NewQWidget2()
+	pl := qt6.NewQHBoxLayout(a.party.box)
 	pl.SetContentsMargins(0, 0, 0, 0)
-	a.partySize = qt6.NewQSpinBox2()
-	a.partySize.SetRange(1, 99)
+	a.party.size = qt6.NewQSpinBox2()
+	a.party.size.SetRange(1, 99)
 	of := qt6.NewQLabel3(a.tr.T("PARTY_OF"))
-	a.partyMax = qt6.NewQSpinBox2()
-	a.partyMax.SetRange(1, 99)
-	pl.AddWidget(a.partySize.QWidget)
+	a.party.max = qt6.NewQSpinBox2()
+	a.party.max.SetRange(1, 99)
+	pl.AddWidget(a.party.size.QWidget)
 	pl.AddWidget(of.QWidget)
-	pl.AddWidget(a.partyMax.QWidget)
-	a.partyOn.OnToggled(func(on bool) {
+	pl.AddWidget(a.party.max.QWidget)
+	a.party.on.OnToggled(func(on bool) {
 		if a.silent {
 			return
 		}
 		g := a.gameState()
 		g.Party = on
 		a.putGame(g)
-		a.noParty.SetVisible(!on)
-		a.partyBox.SetVisible(on)
+		a.party.empty.SetVisible(!on)
+		a.party.box.SetVisible(on)
 		a.updateApply()
 	})
-	a.partySize.OnValueChanged(func(v int) {
+	a.party.size.OnValueChanged(func(v int) {
 		if a.silent {
 			return
 		}
@@ -161,13 +161,13 @@ func (a *App) buildPartyRow() *qt6.QHBoxLayout {
 		if g.PartyMax < v {
 			g.PartyMax = v
 			a.silent = true
-			a.partyMax.SetValue(v)
+			a.party.max.SetValue(v)
 			a.silent = false
 		}
 		a.putGame(g)
 		a.updateApply()
 	})
-	a.partyMax.OnValueChanged(func(v int) {
+	a.party.max.OnValueChanged(func(v int) {
 		if a.silent {
 			return
 		}
@@ -176,15 +176,15 @@ func (a *App) buildPartyRow() *qt6.QHBoxLayout {
 		if g.PartySize > v {
 			g.PartySize = v
 			a.silent = true
-			a.partySize.SetValue(v)
+			a.party.size.SetValue(v)
 			a.silent = false
 		}
 		a.putGame(g)
 		a.updateApply()
 	})
-	partyRow.AddWidget(a.partyOn.QWidget)
-	partyRow.AddWidget(a.noParty.QWidget)
-	partyRow.AddWidget(a.partyBox)
+	partyRow.AddWidget(a.party.on.QWidget)
+	partyRow.AddWidget(a.party.empty.QWidget)
+	partyRow.AddWidget(a.party.box)
 	partyRow.AddStretch()
 	return partyRow
 }
@@ -195,19 +195,19 @@ func (a *App) buildPresence() *qt6.QWidget {
 	lay := qt6.NewQHBoxLayout(card.QWidget)
 	lay.SetContentsMargins(12, 12, 12, 12)
 
-	a.cover = qt6.NewQLabel2()
-	a.cover.SetFixedSize2(coverSize, coverSize)
-	a.cover.SetScaledContents(true)
-	a.cover.SetStyleSheet("background: rgba(0,0,0,40); border-radius: 8px;")
-	lay.AddWidget3(a.cover.QWidget, 0, qt6.AlignTop)
+	a.main.cover = qt6.NewQLabel2()
+	a.main.cover.SetFixedSize2(coverSize, coverSize)
+	a.main.cover.SetScaledContents(true)
+	a.main.cover.SetStyleSheet("background: rgba(0,0,0,40); border-radius: 8px;")
+	lay.AddWidget3(a.main.cover.QWidget, 0, qt6.AlignTop)
 
 	col := qt6.NewQVBoxLayout2()
 	col.SetSpacing(8)
 
 	sysRow := qt6.NewQHBoxLayout2()
-	a.system = qt6.NewQComboBox2()
+	a.main.system = qt6.NewQComboBox2()
 	a.setupPlatformSelector()
-	sysRow.AddWidget(a.system.QWidget)
+	sysRow.AddWidget(a.main.system.QWidget)
 	col.AddLayout(sysRow.QLayout)
 
 	gameRow := a.buildGameRow()
@@ -232,33 +232,33 @@ func (a *App) buildDetailsForm() *qt6.QWidget {
 	box.SetContentsMargins(0, 0, 0, 0)
 	box.SetSpacing(6)
 
-	a.fcRow = qt6.NewQWidget2()
-	fcGrid := newFormGrid(a.fcRow)
-	a.fcPrefix = qt6.NewQLabel3("SW-")
-	a.fcA = digitBox()
-	a.fcB = digitBox()
-	a.fcC = digitBox()
+	a.idTag.fcRow = qt6.NewQWidget2()
+	fcGrid := newFormGrid(a.idTag.fcRow)
+	a.idTag.prefix = qt6.NewQLabel3("SW-")
+	a.idTag.a = digitBox()
+	a.idTag.b = digitBox()
+	a.idTag.c = digitBox()
 	fcCtl := qt6.NewQWidget2()
 	fcLay := qt6.NewQHBoxLayout(fcCtl)
 	fcLay.SetContentsMargins(0, 0, 0, 0)
-	fcLay.AddWidget(a.fcPrefix.QWidget)
-	fcLay.AddWidget(a.fcA.QWidget)
+	fcLay.AddWidget(a.idTag.prefix.QWidget)
+	fcLay.AddWidget(a.idTag.a.QWidget)
 	fcLay.AddWidget(qt6.NewQLabel3("-").QWidget)
-	fcLay.AddWidget(a.fcB.QWidget)
+	fcLay.AddWidget(a.idTag.b.QWidget)
 	fcLay.AddWidget(qt6.NewQLabel3("-").QWidget)
-	fcLay.AddWidget(a.fcC.QWidget)
+	fcLay.AddWidget(a.idTag.c.QWidget)
 	fcLay.AddStretch()
-	a.fcA.OnTextChanged(func(text string) { a.onFCChanged(a.fcA, a.fcB, text) })
-	a.fcB.OnTextChanged(func(text string) { a.onFCChanged(a.fcB, a.fcC, text) })
-	a.fcC.OnTextChanged(func(text string) { a.onFCChanged(a.fcC, nil, text) })
+	a.idTag.a.OnTextChanged(func(text string) { a.onFCChanged(a.idTag.a, a.idTag.b, text) })
+	a.idTag.b.OnTextChanged(func(text string) { a.onFCChanged(a.idTag.b, a.idTag.c, text) })
+	a.idTag.c.OnTextChanged(func(text string) { a.onFCChanged(a.idTag.c, nil, text) })
 	addFormRow(fcGrid, 0, a.tr.T("TAG_TITLE_FCID"), fcCtl, nil)
-	box.AddWidget(a.fcRow)
+	box.AddWidget(a.idTag.fcRow)
 
-	a.nnidRow = qt6.NewQWidget2()
-	nnGrid := newFormGrid(a.nnidRow)
-	a.nnid = qt6.NewQLineEdit2()
-	a.nnid.SetMaximumWidth(220)
-	a.nnid.OnTextChanged(func(text string) {
+	a.idTag.nnidRow = qt6.NewQWidget2()
+	nnGrid := newFormGrid(a.idTag.nnidRow)
+	a.idTag.nnid = qt6.NewQLineEdit2()
+	a.idTag.nnid.SetMaximumWidth(220)
+	a.idTag.nnid.OnTextChanged(func(text string) {
 		if a.silent {
 			return
 		}
@@ -266,28 +266,28 @@ func (a *App) buildDetailsForm() *qt6.QWidget {
 		a.fillDescOptions()
 		a.updateApply()
 	})
-	a.nnidLabel = addFormRow(nnGrid, 0, a.tr.T("TAG_TITLE_FCID"), a.nnid.QWidget, nil)
-	box.AddWidget(a.nnidRow)
+	a.idTag.nnidLabel = addFormRow(nnGrid, 0, a.tr.T("TAG_TITLE_FCID"), a.idTag.nnid.QWidget, nil)
+	box.AddWidget(a.idTag.nnidRow)
 
 	toggles := qt6.NewQWidget2()
 	tg := newFormGrid(toggles)
-	a.tagIcon = qt6.NewQCheckBox2()
-	a.tagIcon.OnToggled(func(on bool) {
+	a.idTag.icon = qt6.NewQCheckBox2()
+	a.idTag.icon.OnToggled(func(on bool) {
 		if a.silent {
 			return
 		}
 		a.sys().TagIcon = on
 		a.updateApply()
 	})
-	addFormRow(tg, 0, a.tr.T("TAG_ICON_TITLE"), a.tagIcon.QWidget, a.helpButton(a.tr.T("TAG_ICON_HINT")))
-	a.preserve = qt6.NewQCheckBox2()
-	a.preserve.OnToggled(func(on bool) {
+	addFormRow(tg, 0, a.tr.T("TAG_ICON_TITLE"), a.idTag.icon.QWidget, a.helpButton(a.tr.T("TAG_ICON_HINT")))
+	a.idTag.preserve = qt6.NewQCheckBox2()
+	a.idTag.preserve.OnToggled(func(on bool) {
 		if a.silent {
 			return
 		}
 		a.sys().TimePreserve = on
 	})
-	addFormRow(tg, 1, a.tr.T("PRESERVE_TIME_TITLE"), a.preserve.QWidget, a.helpButton(a.tr.T("PRESERVE_TIME_HINT")))
+	addFormRow(tg, 1, a.tr.T("PRESERVE_TIME_TITLE"), a.idTag.preserve.QWidget, a.helpButton(a.tr.T("PRESERVE_TIME_HINT")))
 	box.AddWidget(toggles)
 	return wrap
 }
@@ -297,36 +297,36 @@ func (a *App) buildBar() *qt6.QWidget {
 	row := qt6.NewQHBoxLayout(bar)
 	row.SetContentsMargins(0, 8, 0, 0)
 
-	a.avatar = qt6.NewQLabel2()
-	a.avatar.SetFixedSize2(32, 32)
-	a.avatar.SetScaledContents(true)
-	a.avatar.SetStyleSheet("background: transparent;")
+	a.bar.avatar = qt6.NewQLabel2()
+	a.bar.avatar.SetFixedSize2(32, 32)
+	a.bar.avatar.SetScaledContents(true)
+	a.bar.avatar.SetStyleSheet("background: transparent;")
 	userCol := qt6.NewQVBoxLayout2()
 	userCol.SetSpacing(0)
-	a.userName = qt6.NewQLabel3(a.tr.T("USER_DISCORD"))
-	a.userStatus = qt6.NewQLabel3(a.tr.T("USER_DISCONNECTED"))
-	userCol.AddWidget(a.userName.QWidget)
-	userCol.AddWidget(a.userStatus.QWidget)
-	row.AddWidget(a.avatar.QWidget)
+	a.bar.userName = qt6.NewQLabel3(a.tr.T("USER_DISCORD"))
+	a.bar.userStatus = qt6.NewQLabel3(a.tr.T("USER_DISCONNECTED"))
+	userCol.AddWidget(a.bar.userName.QWidget)
+	userCol.AddWidget(a.bar.userStatus.QWidget)
+	row.AddWidget(a.bar.avatar.QWidget)
 	row.AddLayout(userCol.QLayout)
 	row.AddStretch()
 
-	a.applyBtn = qt6.NewQPushButton2()
-	a.applyBtn.OnClicked(func() { a.onApply() })
-	a.pauseBtn = qt6.NewQPushButton2()
-	a.pauseBtn.SetCheckable(true)
-	a.pauseBtn.OnClicked(func() { a.onPauseTimer() })
-	a.visBtn = qt6.NewQPushButton2()
-	a.visBtn.SetCheckable(true)
-	a.visBtn.OnClicked(func() { a.onVisibility() })
-	a.cfgBtn = qt6.NewQPushButton2()
-	a.cfgBtn.SetIcon(iconNamed("configure", "configure"))
-	a.cfgBtn.SetToolTip(a.tr.T("CONFIGURE"))
-	a.cfgBtn.OnClicked(func() { a.stack.SetCurrentIndex(1) })
-	row.AddWidget(a.applyBtn.QWidget)
-	row.AddWidget(a.pauseBtn.QWidget)
-	row.AddWidget(a.visBtn.QWidget)
-	row.AddWidget(a.cfgBtn.QWidget)
+	a.bar.applyBtn = qt6.NewQPushButton2()
+	a.bar.applyBtn.OnClicked(func() { a.onApply() })
+	a.bar.pauseBtn = qt6.NewQPushButton2()
+	a.bar.pauseBtn.SetCheckable(true)
+	a.bar.pauseBtn.OnClicked(func() { a.onPauseTimer() })
+	a.bar.visBtn = qt6.NewQPushButton2()
+	a.bar.visBtn.SetCheckable(true)
+	a.bar.visBtn.OnClicked(func() { a.onVisibility() })
+	a.bar.cfgBtn = qt6.NewQPushButton2()
+	a.bar.cfgBtn.SetIcon(iconNamed("configure", "configure"))
+	a.bar.cfgBtn.SetToolTip(a.tr.T("CONFIGURE"))
+	a.bar.cfgBtn.OnClicked(func() { a.stack.SetCurrentIndex(1) })
+	row.AddWidget(a.bar.applyBtn.QWidget)
+	row.AddWidget(a.bar.pauseBtn.QWidget)
+	row.AddWidget(a.bar.visBtn.QWidget)
+	row.AddWidget(a.bar.cfgBtn.QWidget)
 	return bar
 }
 
@@ -370,7 +370,7 @@ func (a *App) onFCChanged(cur, next *qt6.QLineEdit, text string) {
 	if a.silent {
 		return
 	}
-	a.sys().TagFC = [3]string{a.fcA.Text(), a.fcB.Text(), a.fcC.Text()}
+	a.sys().TagFC = [3]string{a.idTag.a.Text(), a.idTag.b.Text(), a.idTag.c.Text()}
 	a.fillDescOptions()
 	a.updateApply()
 }
@@ -397,15 +397,15 @@ func setComboItemEnabled(combo *qt6.QComboBox, index int, on bool) {
 
 func (a *App) updateRegionItems() {
 	game, ok := a.currentGame()
-	a.region.SetEnabled(ok)
-	for i := 0; i < a.region.Count(); i++ {
-		data := a.region.ItemData(i).ToString()
+	a.game.region.SetEnabled(ok)
+	for i := 0; i < a.game.region.Count(); i++ {
+		data := a.game.region.ItemData(i).ToString()
 		if data == "" {
-			setComboItemEnabled(a.region, i, true)
+			setComboItemEnabled(a.game.region, i, true)
 			continue
 		}
 		r, valid := nso.ParseRegion(data)
-		setComboItemEnabled(a.region, i, ok && valid && game.HasTitle(r))
+		setComboItemEnabled(a.game.region, i, ok && valid && game.HasTitle(r))
 	}
 	if !ok {
 		return
@@ -416,7 +416,7 @@ func (a *App) updateRegionItems() {
 		a.putGame(g)
 		prev := a.silent
 		a.silent = true
-		a.selectComboData(a.region, "")
+		a.selectComboData(a.game.region, "")
 		a.silent = prev
 	}
 }
@@ -462,31 +462,31 @@ func applyDescriptionText(g GameState, text, friendLabel string) GameState {
 }
 
 func (a *App) fillDescOptions() {
-	if a.desc == nil {
+	if a.game.desc == nil {
 		return
 	}
 	a.silent = true
 	defer func() { a.silent = false }()
 	g := a.gameState()
 	label := a.friendCodeLabel()
-	a.desc.Clear()
-	a.desc.AddItem3(label, qt6.NewQVariant11("{fc}"))
+	a.game.desc.Clear()
+	a.game.desc.AddItem3(label, qt6.NewQVariant11("{fc}"))
 	if strings.TrimSpace(g.Description) != "" && g.Description != "{fc}" && g.Description != label {
-		a.desc.AddItem(g.Description)
+		a.game.desc.AddItem(g.Description)
 	}
 	switch {
 	case g.Mode == "friendcode":
-		a.desc.SetCurrentIndex(0)
+		a.game.desc.SetCurrentIndex(0)
 	case strings.TrimSpace(g.Description) != "":
-		a.desc.SetCurrentText(g.Description)
+		a.game.desc.SetCurrentText(g.Description)
 	default:
-		a.desc.SetCurrentText("")
+		a.game.desc.SetCurrentText("")
 	}
 }
 
 func (a *App) onGameTyped(text string) {
 	prev := a.sys().Game
-	pool := append([]nso.Game{}, a.searchHits...)
+	pool := append([]nso.Game{}, a.search.hits...)
 	if sys, ok := a.catalogSystem(); ok {
 		pool = append(pool, a.nso.Games(sys)...)
 	}
@@ -526,26 +526,26 @@ func (a *App) reloadSystem() {
 	a.refreshPlatformButton()
 	st := a.sys()
 	sw := a.switchFriendCode()
-	a.fcRow.SetVisible(sw)
-	a.nnidRow.SetVisible(!sw)
-	a.fcPrefix.SetVisible(sw)
-	if a.nnidLabel != nil {
+	a.idTag.fcRow.SetVisible(sw)
+	a.idTag.nnidRow.SetVisible(!sw)
+	a.idTag.prefix.SetVisible(sw)
+	if a.idTag.nnidLabel != nil {
 		if a.wiiuTag() {
-			a.nnidLabel.SetText(a.tr.T("TAG_TITLE_NNID"))
+			a.idTag.nnidLabel.SetText(a.tr.T("TAG_TITLE_NNID"))
 		} else {
-			a.nnidLabel.SetText(a.tr.T("TAG_TITLE_FCID"))
+			a.idTag.nnidLabel.SetText(a.tr.T("TAG_TITLE_FCID"))
 		}
 	}
 	id := st.TagID
 	if strings.TrimSpace(id) == "" && !sw {
 		id = joinTagFC(st.TagFC)
 	}
-	a.nnid.SetText(id)
-	a.fcA.SetText(st.TagFC[0])
-	a.fcB.SetText(st.TagFC[1])
-	a.fcC.SetText(st.TagFC[2])
-	a.tagIcon.SetChecked(st.TagIcon)
-	a.preserve.SetChecked(st.TimePreserve)
+	a.idTag.nnid.SetText(id)
+	a.idTag.a.SetText(st.TagFC[0])
+	a.idTag.b.SetText(st.TagFC[1])
+	a.idTag.c.SetText(st.TagFC[2])
+	a.idTag.icon.SetChecked(st.TagIcon)
+	a.idTag.preserve.SetChecked(st.TimePreserve)
 	a.silent = false
 	a.refillGameCombo()
 	a.refreshGameUI()
@@ -571,18 +571,18 @@ func (a *App) refreshGameUI() {
 	st := a.sys()
 	g := a.gameState()
 	if game, ok := a.currentGame(); ok {
-		a.game.SetCurrentText(game.Title(a.preferredRegion()))
+		a.game.combo.SetCurrentText(game.Title(a.preferredRegion()))
 	} else {
-		a.game.SetCurrentText(st.Game)
+		a.game.combo.SetCurrentText(st.Game)
 	}
-	a.selectComboData(a.region, string(g.Region))
+	a.selectComboData(a.game.region, string(g.Region))
 	a.updateRegionItems()
 	a.fillDescOptions()
-	a.partyOn.SetChecked(g.Party)
-	a.noParty.SetVisible(!g.Party)
-	a.partyBox.SetVisible(g.Party)
-	a.partySize.SetValue(g.PartySize)
-	a.partyMax.SetValue(g.PartyMax)
+	a.party.on.SetChecked(g.Party)
+	a.party.empty.SetVisible(!g.Party)
+	a.party.box.SetVisible(g.Party)
+	a.party.size.SetValue(g.PartySize)
+	a.party.max.SetValue(g.PartyMax)
 	a.silent = false
 	a.loadCover()
 	a.updateInfoButton()

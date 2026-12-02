@@ -238,7 +238,7 @@ func (a *App) clockEditing() bool {
 
 func (a *App) onAppliedGame() bool {
 	c := &a.clk
-	return c.running && a.appliedSys == a.sysKey() && a.appliedGame == a.sys().Game
+	return c.running && a.session.appliedSys == a.sysKey() && a.session.appliedGame == a.sys().Game
 }
 
 func (a *App) clockKey(sys, game string) string {
@@ -247,7 +247,7 @@ func (a *App) clockKey(sys, game string) string {
 
 func (a *App) noteClockDraft(sys, game string) {
 	c := &a.clk
-	if a.onAppliedGame() && sys == a.appliedSys && game == a.appliedGame {
+	if a.onAppliedGame() && sys == a.session.appliedSys && game == a.session.appliedGame {
 		return
 	}
 	if c.drafts == nil {
@@ -295,7 +295,7 @@ func (a *App) presenceTimestamps() (start, end int64) {
 
 func (a *App) showClockForCurrent() {
 	c := &a.clk
-	viewing := a.appliedSys == a.sysKey() && a.appliedGame == a.sys().Game
+	viewing := a.session.appliedSys == a.sysKey() && a.session.appliedGame == a.sys().Game
 	if viewing && (c.running || c.alerted) && (!c.start.IsZero() || !c.end.IsZero()) {
 		a.showSeconds(a.liveSeconds())
 		return
@@ -381,19 +381,6 @@ func (a *App) refreshClockMode() {
 	c.mode.SetToolTip(a.tr.T("CLOCK_COUNT_UP"))
 }
 
-// pauseTick is the pause-timer branch of the elapsed callback.
-// A paused clock stays on the frozen second. A hidden status is already off
-// Discord, so only a visible pause writes that second back.
-func pauseTick(pauseMode, hidden bool) (hold, syncWhenApplied bool) {
-	if !pauseMode {
-		return false, false
-	}
-	if hidden {
-		return true, false
-	}
-	return true, true
-}
-
 func (a *App) holdPausedClock() {
 	c := &a.clk
 	var shown int
@@ -421,12 +408,10 @@ func (a *App) updateElapsed() {
 	if !c.running {
 		return
 	}
-	hold, syncWhenApplied := pauseTick(a.settings.PauseTimer, !a.settings.Activity)
-	if hold {
+	view := a.settings.view()
+	if view.holdClock() {
 		a.holdPausedClock()
-		// A hidden status is already off Discord. A visible paused clock stays
-		// up, so the frozen timestamps have to be written or Discord counts on.
-		if a.settings.Activity {
+		if view.syncClock() {
 			a.syncAppliedClock()
 		}
 		return
@@ -442,9 +427,6 @@ func (a *App) updateElapsed() {
 	}
 	if a.onAppliedGame() && !a.clockEditing() {
 		a.showSeconds(a.liveSeconds())
-	}
-	if syncWhenApplied {
-		a.syncAppliedClock()
 	}
 }
 

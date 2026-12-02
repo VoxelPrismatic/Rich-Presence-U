@@ -18,18 +18,18 @@ const (
 )
 
 func (a *App) setupPlatformSelector() {
-	a.platModel = newPlatformModel(a.system.QObject)
-	a.system.SetToolTip(a.tr.T("GAME_SYSTEM"))
-	a.system.SetSizeAdjustPolicy(qt6.QComboBox__AdjustToMinimumContentsLengthWithIcon)
-	a.system.SetMinimumContentsLength(12)
-	a.system.SetMaxVisibleItems(1)
-	a.system.OnShowPopup(func(func()) { a.showPlatPopup() })
-	a.system.OnHidePopup(func(func()) {
-		if a.platPopup != nil && a.platPopup.IsVisible() {
-			a.platPopup.Hide()
+	a.plat.model = newPlatformModel(a.main.system.QObject)
+	a.main.system.SetToolTip(a.tr.T("GAME_SYSTEM"))
+	a.main.system.SetSizeAdjustPolicy(qt6.QComboBox__AdjustToMinimumContentsLengthWithIcon)
+	a.main.system.SetMinimumContentsLength(12)
+	a.main.system.SetMaxVisibleItems(1)
+	a.main.system.OnShowPopup(func(func()) { a.showPlatPopup() })
+	a.main.system.OnHidePopup(func(func()) {
+		if a.plat.popup != nil && a.plat.popup.IsVisible() {
+			a.plat.popup.Hide()
 		}
 	})
-	a.system.OnWheelEvent(func(_ func(e *qt6.QWheelEvent), e *qt6.QWheelEvent) {
+	a.main.system.OnWheelEvent(func(_ func(e *qt6.QWheelEvent), e *qt6.QWheelEvent) {
 		e.Ignore()
 	})
 	a.buildPlatPopup()
@@ -95,7 +95,7 @@ func (a *App) buildPlatPopup() {
 	search := qt6.NewQLineEdit(header)
 	search.SetPlaceholderText(a.tr.T("PLATFORM_SEARCH"))
 	search.SetClearButtonEnabled(true)
-	a.platFind = search.AddAction2(iconFind(), qt6.QLineEdit__LeadingPosition)
+	a.plat.find = search.AddAction2(iconFind(), qt6.QLineEdit__LeadingPosition)
 	sp := search.Palette()
 	sp.SetColor2(qt6.QPalette__Base, sp.ColorWithCr(qt6.QPalette__Base))
 	search.SetPalette(sp)
@@ -128,7 +128,7 @@ func (a *App) buildPlatPopup() {
 	box.AddWidget(header)
 
 	list := qt6.NewQListView(inner.QWidget)
-	list.SetModel(a.platModel.QAbstractItemModel)
+	list.SetModel(a.plat.model.QAbstractItemModel)
 	list.SetEditTriggers(qt6.QAbstractItemView__NoEditTriggers)
 	list.SetSelectionMode(qt6.QAbstractItemView__SingleSelection)
 	list.SetUniformItemSizes(true)
@@ -144,7 +144,7 @@ func (a *App) buildPlatPopup() {
 	list.OnKeyPressEvent(func(super func(event *qt6.QKeyEvent), event *qt6.QKeyEvent) {
 		switch qt6.Key(event.Key()) {
 		case qt6.Key_Escape:
-			if a.platSearching {
+			if a.plat.searching {
 				search.Clear()
 				search.SetFocus()
 				event.Accept()
@@ -158,7 +158,7 @@ func (a *App) buildPlatPopup() {
 			event.Accept()
 			return
 		case qt6.Key_Backspace:
-			if a.platSearching || a.platAtRoot() {
+			if a.plat.searching || a.platAtRoot() {
 				super(event)
 				return
 			}
@@ -170,12 +170,12 @@ func (a *App) buildPlatPopup() {
 	})
 	box.AddWidget(list.QWidget)
 
-	a.platPopup = pop
-	a.platList = list
-	a.platBack = back
-	a.platCrumb = crumb
-	a.platSearch = search
-	a.platHits = qt6.NewQStandardItemModel3(pop.QObject)
+	a.plat.popup = pop
+	a.plat.list = list
+	a.plat.back = back
+	a.plat.crumb = crumb
+	a.plat.search = search
+	a.plat.hits = qt6.NewQStandardItemModel3(pop.QObject)
 }
 
 func newPlatRowDelegate(parent *qt6.QObject) *qt6.QStyledItemDelegate {
@@ -242,103 +242,103 @@ func platRowReserveArrow(index *qt6.QModelIndex) bool {
 }
 
 func (a *App) showPlatPopup() {
-	if a.platPopup == nil || a.system == nil {
+	if a.plat.popup == nil || a.main.system == nil {
 		return
 	}
-	a.platHasSaved = false
-	if a.platSearch != nil {
-		a.platSearch.SetText("")
+	a.plat.hasSaved = false
+	if a.plat.search != nil {
+		a.plat.search.SetText("")
 	}
 	a.showPlatTree()
 	a.sizePlatPopup()
-	a.platPopup.Show()
-	if a.platSearch != nil {
-		a.platSearch.SetFocus()
+	a.plat.popup.Show()
+	if a.plat.search != nil {
+		a.plat.search.SetFocus()
 	}
 }
 
 func (a *App) showPlatTree() {
-	a.platSearching = false
-	a.platList.SetModel(a.platModel.QAbstractItemModel)
-	if a.platHasSaved {
-		a.platHasSaved = false
-		if a.platSavedRoot == 0 {
-			a.platList.SetRootIndex(qt6.NewQModelIndex())
+	a.plat.searching = false
+	a.plat.list.SetModel(a.plat.model.QAbstractItemModel)
+	if a.plat.hasSaved {
+		a.plat.hasSaved = false
+		if a.plat.savedRoot == 0 {
+			a.plat.list.SetRootIndex(qt6.NewQModelIndex())
 		} else {
-			n := a.platModel.nodes[a.platSavedRoot]
-			idx := a.platModel.makeIndex(n.row, a.platSavedRoot)
-			a.platList.SetRootIndex(idx)
+			n := a.plat.model.nodes[a.plat.savedRoot]
+			idx := a.plat.model.makeIndex(n.row, a.plat.savedRoot)
+			a.plat.list.SetRootIndex(idx)
 		}
 		a.updatePlatHeader()
 		a.sizePlatPopup()
 		return
 	}
-	sel := a.platModel.indexForSlug(a.settings.Platform)
+	sel := a.plat.model.indexForSlug(a.settings.Platform)
 	if sel != nil && sel.IsValid() {
-		a.platList.SetRootIndex(a.platModel.Parent(sel))
-		a.platList.SetCurrentIndex(sel)
+		a.plat.list.SetRootIndex(a.plat.model.Parent(sel))
+		a.plat.list.SetCurrentIndex(sel)
 	} else {
-		a.platList.SetRootIndex(qt6.NewQModelIndex())
+		a.plat.list.SetRootIndex(qt6.NewQModelIndex())
 	}
 	a.updatePlatHeader()
 	a.sizePlatPopup()
 }
 
 func (a *App) platAtRoot() bool {
-	if a.platList == nil {
+	if a.plat.list == nil {
 		return true
 	}
-	root := a.platList.RootIndex()
+	root := a.plat.list.RootIndex()
 	return root == nil || !root.IsValid()
 }
 
 func (a *App) platGoBack() {
-	if a.platSearching {
-		if a.platSearch != nil {
-			a.platSearch.SetText("")
+	if a.plat.searching {
+		if a.plat.search != nil {
+			a.plat.search.SetText("")
 		}
 		return
 	}
 	if a.platAtRoot() {
 		return
 	}
-	parent := a.platModel.Parent(a.platList.RootIndex())
-	a.platList.SetRootIndex(parent)
+	parent := a.plat.model.Parent(a.plat.list.RootIndex())
+	a.plat.list.SetRootIndex(parent)
 	a.updatePlatHeader()
 	a.sizePlatPopup()
-	if a.platModel.rowCount(parent) > 0 {
-		a.platList.SetCurrentIndex(a.platModel.index(0, 0, parent))
+	if a.plat.model.rowCount(parent) > 0 {
+		a.plat.list.SetCurrentIndex(a.plat.model.index(0, 0, parent))
 	}
 }
 
 func (a *App) updatePlatHeader() {
-	if a.platBack == nil || a.platCrumb == nil {
+	if a.plat.back == nil || a.plat.crumb == nil {
 		return
 	}
-	if a.platSearching {
-		a.platBack.SetEnabled(true)
-		a.platCrumb.SetText(a.tr.T("PLATFORM_RESULTS"))
+	if a.plat.searching {
+		a.plat.back.SetEnabled(true)
+		a.plat.crumb.SetText(a.tr.T("PLATFORM_RESULTS"))
 		return
 	}
-	root := a.platList.RootIndex()
-	a.platBack.SetEnabled(root != nil && root.IsValid())
-	parts := a.platModel.pathLabels(root)
+	root := a.plat.list.RootIndex()
+	a.plat.back.SetEnabled(root != nil && root.IsValid())
+	parts := a.plat.model.pathLabels(root)
 	if len(parts) == 0 {
-		a.platCrumb.SetText(a.tr.T("GAME_SYSTEM"))
+		a.plat.crumb.SetText(a.tr.T("GAME_SYSTEM"))
 		return
 	}
-	a.platCrumb.SetText(strings.Join(parts, chevron))
+	a.plat.crumb.SetText(strings.Join(parts, chevron))
 }
 
 func (a *App) sizePlatPopup() {
-	if a.platPopup == nil || a.platList == nil {
+	if a.plat.popup == nil || a.plat.list == nil {
 		return
 	}
 	rows := 1
-	if a.platSearching && a.platHits != nil {
-		rows = a.platHits.RowCount(qt6.NewQModelIndex())
+	if a.plat.searching && a.plat.hits != nil {
+		rows = a.plat.hits.RowCount(qt6.NewQModelIndex())
 	} else {
-		rows = a.platModel.rowCount(a.platList.RootIndex())
+		rows = a.plat.model.rowCount(a.plat.list.RootIndex())
 	}
 	if rows < 1 {
 		rows = 1
@@ -346,64 +346,64 @@ func (a *App) sizePlatPopup() {
 	if rows > 12 {
 		rows = 12
 	}
-	rowH := a.platList.SizeHintForRow(0)
+	rowH := a.plat.list.SizeHintForRow(0)
 	if rowH < 22 {
 		rowH = 24 + platRowPad
 	}
 	head := 16
-	if a.platBack != nil {
-		head += a.platBack.SizeHint().Height()
+	if a.plat.back != nil {
+		head += a.plat.back.SizeHint().Height()
 	}
-	if a.platSearch != nil {
-		head += a.platSearch.SizeHint().Height()
+	if a.plat.search != nil {
+		head += a.plat.search.SizeHint().Height()
 	}
-	w := max(240, a.system.Width())
+	w := max(240, a.main.system.Width())
 	listH := rowH * rows
-	a.platList.SetFixedHeight(listH)
+	a.plat.list.SetFixedHeight(listH)
 	innerH := head + listH + 4
-	a.platPopup.SetFixedSize2(w+platShadowPad*2, innerH+platShadowPad*2)
-	g := a.system.MapToGlobalWithQPoint(qt6.NewQPoint2(0, a.system.Height()))
-	a.platPopup.Move(g.X()-platShadowPad, g.Y()-platShadowPad)
+	a.plat.popup.SetFixedSize2(w+platShadowPad*2, innerH+platShadowPad*2)
+	g := a.main.system.MapToGlobalWithQPoint(qt6.NewQPoint2(0, a.main.system.Height()))
+	a.plat.popup.Move(g.X()-platShadowPad, g.Y()-platShadowPad)
 }
 
 func (a *App) onPlatIndex(index *qt6.QModelIndex) {
 	if index == nil || !index.IsValid() {
 		return
 	}
-	if a.platSearching {
+	if a.plat.searching {
 		slug := index.DataWithRole(int(qt6.UserRole)).ToString()
 		p, ok := igdb.BySlug(slug)
 		if !ok {
 			return
 		}
 		a.pickPlatform(p)
-		if a.platPopup != nil {
-			a.platPopup.Hide()
+		if a.plat.popup != nil {
+			a.plat.popup.Hide()
 		}
 		return
 	}
-	n := a.platModel.node(index)
+	n := a.plat.model.node(index)
 	if n == nil {
 		return
 	}
-	if leaf := a.platModel.soleLeaf(n); leaf != nil {
+	if leaf := a.plat.model.soleLeaf(n); leaf != nil {
 		a.pickPlatform(leaf.platform)
-		if a.platPopup != nil {
-			a.platPopup.Hide()
+		if a.plat.popup != nil {
+			a.plat.popup.Hide()
 		}
 		return
 	}
 	if len(n.children) == 0 {
 		return
 	}
-	a.platList.SetRootIndex(index)
+	a.plat.list.SetRootIndex(index)
 	a.updatePlatHeader()
 	a.sizePlatPopup()
-	a.platList.SetCurrentIndex(a.platModel.index(0, 0, index))
+	a.plat.list.SetCurrentIndex(a.plat.model.index(0, 0, index))
 }
 
 func (a *App) filterPlatSearch(text string) {
-	if a.platList == nil || a.platModel == nil {
+	if a.plat.list == nil || a.plat.model == nil {
 		return
 	}
 	q := strings.TrimSpace(text)
@@ -411,51 +411,51 @@ func (a *App) filterPlatSearch(text string) {
 		a.showPlatTree()
 		return
 	}
-	if !a.platSearching {
-		a.platSavedRoot = a.platModel.nodeID(a.platList.RootIndex())
-		a.platHasSaved = true
+	if !a.plat.searching {
+		a.plat.savedRoot = a.plat.model.nodeID(a.plat.list.RootIndex())
+		a.plat.hasSaved = true
 	}
 	hits := igdb.Search(q)
-	a.platSearching = true
-	a.platHits.Clear()
+	a.plat.searching = true
+	a.plat.hits.Clear()
 	for _, h := range hits {
 		item := qt6.NewQStandardItem2(h.Label())
 		item.SetEditable(false)
 		item.SetData(qt6.NewQVariant11(h.Platform.Slug), int(qt6.UserRole))
-		a.platHits.AppendRowWithItem(item)
+		a.plat.hits.AppendRowWithItem(item)
 	}
-	a.platList.SetModel(a.platHits.QAbstractItemModel)
-	if a.platHits.RowCount(qt6.NewQModelIndex()) > 0 {
-		a.platList.SetCurrentIndex(a.platHits.Index(0, 0, qt6.NewQModelIndex()))
+	a.plat.list.SetModel(a.plat.hits.QAbstractItemModel)
+	if a.plat.hits.RowCount(qt6.NewQModelIndex()) > 0 {
+		a.plat.list.SetCurrentIndex(a.plat.hits.Index(0, 0, qt6.NewQModelIndex()))
 	}
 	a.updatePlatHeader()
 	a.sizePlatPopup()
 }
 
 func (a *App) focusPlatList() {
-	if a.platList == nil {
+	if a.plat.list == nil {
 		return
 	}
-	a.platList.SetFocus()
-	cur := a.platList.CurrentIndex()
+	a.plat.list.SetFocus()
+	cur := a.plat.list.CurrentIndex()
 	if cur != nil && cur.IsValid() {
 		return
 	}
-	model := a.platList.Model()
+	model := a.plat.list.Model()
 	if model == nil {
 		return
 	}
-	first := model.Index(0, 0, a.platList.RootIndex())
+	first := model.Index(0, 0, a.plat.list.RootIndex())
 	if first != nil && first.IsValid() {
-		a.platList.SetCurrentIndex(first)
+		a.plat.list.SetCurrentIndex(first)
 	}
 }
 
 func (a *App) activatePlatCurrent() {
-	if a.platList == nil {
+	if a.plat.list == nil {
 		return
 	}
-	a.onPlatIndex(a.platList.CurrentIndex())
+	a.onPlatIndex(a.plat.list.CurrentIndex())
 }
 
 func (a *App) pickPlatform(p igdb.Platform) {
@@ -477,18 +477,18 @@ func (a *App) pickPlatform(p igdb.Platform) {
 }
 
 func (a *App) refreshPlatformButton() {
-	if a.system == nil {
+	if a.main.system == nil {
 		return
 	}
 	name := a.platformDisplay()
 	prev := a.silent
 	a.silent = true
-	if a.system.Count() == 0 {
-		a.system.AddItem(name)
+	if a.main.system.Count() == 0 {
+		a.main.system.AddItem(name)
 	} else {
-		a.system.SetItemText(0, name)
+		a.main.system.SetItemText(0, name)
 	}
-	a.system.SetCurrentIndex(0)
+	a.main.system.SetCurrentIndex(0)
 	a.silent = prev
 }
 
@@ -569,27 +569,27 @@ func (a *App) discordSystem() nso.System {
 }
 
 func (a *App) updateInfoButton() {
-	if a.infoBtn == nil {
+	if a.game.infoBtn == nil {
 		return
 	}
 	_, store := a.nsoSystem()
-	if a.region != nil {
-		a.region.SetVisible(store)
+	if a.game.region != nil {
+		a.game.region.SetVisible(store)
 	}
 	if store {
-		a.infoBtn.SetIcon(iconShop())
+		a.game.infoBtn.SetIcon(iconShop())
 		shop := a.tr.T("SHOP_ESHOP")
-		a.infoBtn.SetToolTip(fmt.Sprintf(a.tr.T("OPEN_SHOP_PAGE"), shop))
+		a.game.infoBtn.SetToolTip(fmt.Sprintf(a.tr.T("OPEN_SHOP_PAGE"), shop))
 		u := ""
 		if game, ok := a.currentGame(); ok {
 			u = game.Store(a.preferredRegion())
 		}
-		a.infoBtn.SetEnabled(u != "")
+		a.game.infoBtn.SetEnabled(u != "")
 		return
 	}
-	a.infoBtn.SetIcon(iconIGDB())
-	a.infoBtn.SetToolTip(a.tr.T("OPEN_IGDB_PAGE"))
-	a.infoBtn.SetEnabled(a.gameInfoURL() != "")
+	a.game.infoBtn.SetIcon(iconIGDB())
+	a.game.infoBtn.SetToolTip(a.tr.T("OPEN_IGDB_PAGE"))
+	a.game.infoBtn.SetEnabled(a.gameInfoURL() != "")
 }
 
 func (a *App) openGameInfo() {

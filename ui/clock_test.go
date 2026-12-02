@@ -72,18 +72,18 @@ func TestClockDisplayChanged(t *testing.T) {
 	}
 }
 
-func TestPauseTick(t *testing.T) {
-	hold, sync := pauseTick(true, true)
-	if !hold || sync {
-		t.Fatalf("hidden pause = hold %v sync %v", hold, sync)
+func TestPresenceView(t *testing.T) {
+	pausedHidden := presenceView{Shown: false, Paused: true}
+	if !pausedHidden.holdClock() || pausedHidden.syncClock() {
+		t.Fatalf("hidden pause hold %v sync %v", pausedHidden.holdClock(), pausedHidden.syncClock())
 	}
-	hold, sync = pauseTick(true, false)
-	if !hold || !sync {
-		t.Fatalf("visible pause = hold %v sync %v", hold, sync)
+	pausedShown := presenceView{Shown: true, Paused: true}
+	if !pausedShown.holdClock() || !pausedShown.syncClock() {
+		t.Fatalf("visible pause hold %v sync %v", pausedShown.holdClock(), pausedShown.syncClock())
 	}
-	hold, sync = pauseTick(false, true)
-	if hold || sync {
-		t.Fatalf("hide from discord = hold %v sync %v", hold, sync)
+	running := presenceView{Shown: true}
+	if running.holdClock() || running.syncClock() || running.pressedPause() {
+		t.Fatal("a running visible status should count")
 	}
 }
 
@@ -96,57 +96,25 @@ func TestVisibilityPressed(t *testing.T) {
 	}
 }
 
-func TestHideClearsDiscord(t *testing.T) {
-	if !hideClearsDiscord(false) {
-		t.Fatal("a pressed hide button clears Discord")
-	}
-	if hideClearsDiscord(true) {
-		t.Fatal("a visible status stays on Discord")
-	}
-}
-
-func TestPauseAppliesNow(t *testing.T) {
-	if !pauseAppliesNow(true, true) {
-		t.Fatal("a visible connected status writes the pause immediately")
-	}
-	if pauseAppliesNow(false, true) {
-		t.Fatal("a hidden status stays off Discord")
-	}
-	if pauseAppliesNow(true, false) {
-		t.Fatal("nothing is on Discord yet")
-	}
-}
-
-func TestShouldIdleApply(t *testing.T) {
-	if !shouldIdleApply(true, false, true, false) {
+func TestApplyPolicy(t *testing.T) {
+	on := applyPolicy{AfterIdle: true, OnReconnect: true, UnhideStatus: true, ResumeTimer: true}
+	if !on.idleDue(false, true, false) {
 		t.Fatal("unsynced and connected should wait to apply")
 	}
-	if shouldIdleApply(false, false, true, false) {
-		t.Fatal("option off")
+	if on.idleDue(true, true, false) || on.idleDue(false, false, false) || on.idleDue(false, true, true) {
+		t.Fatal("idle apply should wait for a quiet connected unsynced form")
 	}
-	if shouldIdleApply(true, true, true, false) {
-		t.Fatal("busy")
+	if !on.reconnectDue("abc", "abc") || on.reconnectDue("", "abc") || on.reconnectDue("abc", "xyz") {
+		t.Fatal("reconnect apply wants the saved session unchanged")
 	}
-	if shouldIdleApply(true, false, false, false) {
-		t.Fatal("disconnected")
+	if !on.shouldUnhide(false) || on.shouldUnhide(true) {
+		t.Fatal("unhide only turns a hidden status on")
 	}
-	if shouldIdleApply(true, false, true, true) {
-		t.Fatal("already applied")
+	if !on.shouldResume(true) || on.shouldResume(false) {
+		t.Fatal("resume only clears a paused timer")
 	}
-}
-
-func TestShouldAutoApplySaved(t *testing.T) {
-	if !shouldAutoApplySaved(true, "abc", "abc") {
-		t.Fatal("a clean saved session should apply again")
-	}
-	if shouldAutoApplySaved(false, "abc", "abc") {
-		t.Fatal("auto apply off")
-	}
-	if shouldAutoApplySaved(true, "", "abc") {
-		t.Fatal("no saved session")
-	}
-	if shouldAutoApplySaved(true, "abc", "xyz") {
-		t.Fatal("pending changes")
+	if (applyPolicy{}).idleDue(false, true, false) || (applyPolicy{}).reconnectDue("abc", "abc") {
+		t.Fatal("options off")
 	}
 }
 

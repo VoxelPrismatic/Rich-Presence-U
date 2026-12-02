@@ -72,6 +72,20 @@ type prefsFile struct {
 	Platforms map[string]SystemState `json:"platforms,omitempty"`
 }
 
+func (s Settings) policy() applyPolicy {
+	return applyPolicy{
+		OnStartup:    s.ApplyOnStartup,
+		OnReconnect:  s.AutoApply,
+		AfterIdle:    s.IdleApply,
+		ResumeTimer:  s.ResumeOnApply,
+		UnhideStatus: s.AutoUnhide,
+	}
+}
+
+func (s Settings) view() presenceView {
+	return presenceView{Shown: s.Activity, Paused: s.PauseTimer}
+}
+
 func defaultSettings() Settings {
 	return Settings{
 		System:      nso.HAC,
