@@ -50,18 +50,21 @@ func (a *App) updateApply() {
 	a.armIdleApply()
 }
 
-// pauseTimerIcon shows the action the button will take. A running timer shows
-// pause bars; a paused timer shows the play triangle.
+// pauseTimerIcon stays on the pause bars. The pressed state is the only
+// signal that the timer is paused, so a play icon on a grey button would
+// read as off twice.
 func pauseTimerIcon(paused bool) (name, tip string) {
 	if paused {
-		return "media-playback-start", "STATUS_PAUSED"
+		return "media-playback-pause", "STATUS_PAUSED"
 	}
 	return "media-playback-pause", "STATUS_COUNTING"
 }
 
+// visibilityIcon stays on the hidden eye. The pressed state is the only
+// signal that the status is hidden.
 func visibilityIcon(visible bool) (name, tip string) {
 	if visible {
-		return "view-visible", "STATUS_ENABLED"
+		return "view-visible-off", "STATUS_ENABLED"
 	}
 	return "view-visible-off", "STATUS_DISABLED"
 }
@@ -492,9 +495,14 @@ func (a *App) applyVisibilityNow() {
 }
 
 // applyPauseNow writes the frozen or running clock as soon as the pause
-// button changes. A hidden status stays off Discord.
+// button changes. Nothing is on Discord until the first Apply, so that
+// click publishes the current form instead of waiting out the idle timer.
 func (a *App) applyPauseNow() {
-	if !a.settings.Activity || !a.rpc.Connected() || a.built == nil {
+	if !a.settings.Activity || !a.rpc.Connected() {
+		return
+	}
+	if a.built == nil {
+		a.pushStatus()
 		return
 	}
 	start, end := a.presenceTimestamps()
@@ -615,13 +623,46 @@ func (a *App) setPauseTimer(on bool) {
 	}
 	a.settings.PauseTimer = on
 	if on {
+		a.freezeClock()
 		a.clockDirty = true
 		a.clockFailed = false
 	} else {
-		a.clk.heldOK = false
+		a.releaseClock()
 	}
 	a.updateApply()
 	a.refreshScreensaver()
+}
+
+// freezeClock stops the shown second where it is. Later ticks keep that
+// second instead of reading a field that Discord is still counting.
+func (a *App) freezeClock() {
+	if !a.clk.running && !a.onAppliedGame() {
+		return
+	}
+	shown := a.clockSeconds()
+	a.clk.held = shown
+	a.clk.heldOK = true
+	a.rebaseClock(shown)
+	if !a.clockEditing() {
+		a.showSeconds(shown)
+	}
+}
+
+// releaseClock lets the field count again from the second it was frozen at.
+func (a *App) releaseClock() {
+	shown := a.clockSeconds()
+	if a.clk.heldOK {
+		shown = a.clk.held
+	}
+	a.clk.heldOK = false
+	if a.clk.running || a.onAppliedGame() {
+		a.rebaseClock(shown)
+		if !a.clockEditing() {
+			a.showSeconds(shown)
+		}
+	}
+	a.clockDirty = true
+	a.clockFailed = false
 }
 
 func (a *App) setHideDiscord(on bool) {

@@ -154,19 +154,19 @@ i'm not fond of the original UI, so I want to make it mirror the discord UI a bi
     - qt: button
       - timer counting
         - icon: "media-playback-pause" assets/light/actions/media-playback-pause.svg
-        - title "Timer counting"
+        - title "Pause timer"
       - timer paused
         - pressed
-        - icon: "media-playback-start" assets/light/actions/media-playback-start.svg
+        - icon: "media-playback-pause" assets/light/actions/media-playback-pause.svg
         - title "Timer paused"
     - qt: button
       - visibility enabled
-        - icon: "view-visible" assets/light/actions/view-visible.svg
-        - title "Status enabled"
+        - icon: "view-visible-off" assets/light/actions/view-visible-off.svg
+        - title "Hide status"
       - visibility disabled
         - pressed
         - icon: "view-visible-off" assets/light/actions/view-visible-off.svg
-        - title "Status disabled"
+        - title "Status hidden"
     - qt: button
       - icon: "configure" assets/light/actions/configure.svg
       - title "Configure"

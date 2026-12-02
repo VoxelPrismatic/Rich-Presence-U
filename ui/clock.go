@@ -382,8 +382,8 @@ func (a *App) refreshClockMode() {
 }
 
 // pauseTick is the pause-timer branch of the elapsed callback.
-// A hidden status freezes the clock from the time field.
-// A visible status syncs timestamps when that status is the applied one.
+// A paused clock stays on the frozen second. A hidden status is already off
+// Discord, so only a visible pause writes that second back.
 func pauseTick(pauseMode, hidden bool) (hold, syncWhenApplied bool) {
 	if !pauseMode {
 		return false, false
@@ -391,22 +391,29 @@ func pauseTick(pauseMode, hidden bool) (hold, syncWhenApplied bool) {
 	if hidden {
 		return true, false
 	}
-	return false, true
+	return true, true
 }
 
 func (a *App) holdPausedClock() {
 	c := &a.clk
 	var shown int
 	if a.onAppliedGame() {
-		shown = a.clockSeconds()
-		c.held = shown
-		c.heldOK = true
+		if c.heldOK {
+			shown = c.held
+		} else {
+			shown = a.clockSeconds()
+			c.held = shown
+			c.heldOK = true
+		}
 	} else if c.heldOK {
 		shown = c.held
 	} else {
 		return
 	}
 	a.rebaseClock(shown)
+	if a.onAppliedGame() && !a.clockEditing() {
+		a.showSeconds(shown)
+	}
 }
 
 func (a *App) updateElapsed() {

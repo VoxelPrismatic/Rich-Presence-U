@@ -78,7 +78,7 @@ func TestPauseTick(t *testing.T) {
 		t.Fatalf("hidden pause = hold %v sync %v", hold, sync)
 	}
 	hold, sync = pauseTick(true, false)
-	if hold || !sync {
+	if !hold || !sync {
 		t.Fatalf("visible pause = hold %v sync %v", hold, sync)
 	}
 	hold, sync = pauseTick(false, true)
@@ -151,7 +151,7 @@ func TestShouldAutoApplySaved(t *testing.T) {
 }
 
 func TestPauseTimerIcon(t *testing.T) {
-	if name, tip := pauseTimerIcon(true); name != "media-playback-start" || tip != "STATUS_PAUSED" {
+	if name, tip := pauseTimerIcon(true); name != "media-playback-pause" || tip != "STATUS_PAUSED" {
 		t.Fatalf("paused = %s %s", name, tip)
 	}
 	if name, tip := pauseTimerIcon(false); name != "media-playback-pause" || tip != "STATUS_COUNTING" {
@@ -160,7 +160,7 @@ func TestPauseTimerIcon(t *testing.T) {
 }
 
 func TestVisibilityIcon(t *testing.T) {
-	if name, tip := visibilityIcon(true); name != "view-visible" || tip != "STATUS_ENABLED" {
+	if name, tip := visibilityIcon(true); name != "view-visible-off" || tip != "STATUS_ENABLED" {
 		t.Fatalf("visible = %s %s", name, tip)
 	}
 	if name, tip := visibilityIcon(false); name != "view-visible-off" || tip != "STATUS_DISABLED" {
