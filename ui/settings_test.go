@@ -143,6 +143,24 @@ func TestPrefsKeepPlatformsWhenAutoConnectIsBool(t *testing.T) {
 	}
 }
 
+func TestApplyStartupPresets(t *testing.T) {
+	s := Settings{Activity: false, PauseTimer: true, StartupStatus: "shown", StartupTimer: "running"}
+	applyStartupPresets(&s)
+	if !s.Activity || s.PauseTimer {
+		t.Fatalf("shown running = activity %v pause %v", s.Activity, s.PauseTimer)
+	}
+	s = Settings{Activity: true, PauseTimer: false, StartupStatus: "hidden", StartupTimer: "paused"}
+	applyStartupPresets(&s)
+	if s.Activity || !s.PauseTimer {
+		t.Fatalf("hidden paused = activity %v pause %v", s.Activity, s.PauseTimer)
+	}
+	s = Settings{Activity: false, PauseTimer: true}
+	applyStartupPresets(&s)
+	if s.Activity || !s.PauseTimer {
+		t.Fatalf("previous = activity %v pause %v", s.Activity, s.PauseTimer)
+	}
+}
+
 func TestApplyLegacyHide(t *testing.T) {
 	s := defaultSettings()
 	applyLegacyHide(&s, []byte(`{"hide_behavior":"pause"}`))

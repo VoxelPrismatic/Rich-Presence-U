@@ -90,14 +90,6 @@ func (a *App) buildSettings() *qt6.QWidget {
 	})
 	addFormRow(presForm, 0, a.tr.T("AUTOCONNECT_TITLE"), a.autoConn.QWidget, a.autoConnHelp)
 
-	a.autoApply = qt6.NewQCheckBox2()
-	a.autoApply.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.AutoApply = on
-		}
-	})
-	addFormRow(presForm, 1, a.tr.T("AUTO_APPLY"), a.autoApply.QWidget, a.helpButton(a.tr.T("AUTO_APPLY_HINT")))
-
 	a.keepOn = qt6.NewQCheckBox2()
 	a.keepOn.OnToggled(func(on bool) {
 		if !a.silent {
@@ -105,7 +97,7 @@ func (a *App) buildSettings() *qt6.QWidget {
 			a.refreshScreensaver()
 		}
 	})
-	addFormRow(presForm, 2, a.tr.T("KEEPON_TITLE"), a.keepOn.QWidget, a.helpButton(a.tr.T("KEEPON_HINT")))
+	addFormRow(presForm, 1, a.tr.T("KEEPON_TITLE"), a.keepOn.QWidget, a.helpButton(a.tr.T("KEEPON_HINT")))
 
 	a.debugOn = qt6.NewQCheckBox2()
 	a.debugOn.OnToggled(func(on bool) {
@@ -114,42 +106,7 @@ func (a *App) buildSettings() *qt6.QWidget {
 			a.log.SetEnabled(on)
 		}
 	})
-	addFormRow(presForm, 3, a.tr.T("DEBUG_TITLE"), a.debugOn.QWidget, a.helpButton(a.tr.T("DEBUG_HINT")))
-
-	hideWrap := qt6.NewQWidget2()
-	hideLay := qt6.NewQVBoxLayout(hideWrap)
-	hideLay.SetContentsMargins(0, 0, 0, 0)
-	hideLay.SetSpacing(2)
-	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("APPLY_UNHIDE"), hideWrap)
-	a.resumeOnApply = qt6.NewQCheckBox4(a.tr.T("APPLY_RESUME_TIMER"), hideWrap)
-	a.idleApply = qt6.NewQCheckBox4(a.tr.T("APPLY_IDLE"), hideWrap)
-	a.autoUnhide.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.AutoUnhide = on
-		}
-	})
-	a.resumeOnApply.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.ResumeOnApply = on
-		}
-	})
-	a.idleApply.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.IdleApply = on
-			a.armIdleApply()
-		}
-	})
-	hideLay.AddWidget(a.autoUnhide.QWidget)
-	hideLay.AddWidget(a.resumeOnApply.QWidget)
-	idleRow := qt6.NewQWidget2()
-	idleLay := qt6.NewQHBoxLayout(idleRow)
-	idleLay.SetContentsMargins(0, 0, 0, 0)
-	idleLay.SetSpacing(4)
-	idleLay.AddWidget(a.idleApply.QWidget)
-	idleLay.AddWidget(a.helpButton(a.tr.T("APPLY_IDLE_HINT")).QWidget)
-	idleLay.AddStretch()
-	hideLay.AddWidget(idleRow)
-	addFormRow(presForm, 4, a.tr.T("APPLY_BEHAVIOR"), hideWrap, nil)
+	addFormRow(presForm, 2, a.tr.T("DEBUG_TITLE"), a.debugOn.QWidget, a.helpButton(a.tr.T("DEBUG_HINT")))
 
 	dataWrap := qt6.NewQWidget2()
 	dw := qt6.NewQHBoxLayout(dataWrap)
@@ -167,7 +124,68 @@ func (a *App) buildSettings() *qt6.QWidget {
 	dw.AddWidget(a.dataCombo.QWidget)
 	dw.AddWidget(a.dataBtn.QWidget)
 	dw.AddStretch()
-	addFormRow(presForm, 5, a.tr.T("DATA_TITLE"), dataWrap, a.helpButton(a.tr.T("DATA_HINT")))
+	addFormRow(presForm, 3, a.tr.T("DATA_TITLE"), dataWrap, a.helpButton(a.tr.T("DATA_HINT")))
+
+	presLay.AddWidget(hline().QWidget)
+
+	a.applyStartup = qt6.NewQCheckBox4(a.tr.T("AUTO_APPLY_STARTUP"), nil)
+	a.applyReconnect = qt6.NewQCheckBox4(a.tr.T("AUTO_APPLY_RECONNECT"), nil)
+	a.idleApply = qt6.NewQCheckBox4(a.tr.T("AUTO_APPLY_IDLE"), nil)
+	a.applyStartup.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.ApplyOnStartup = on
+		}
+	})
+	a.applyReconnect.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.AutoApply = on
+		}
+	})
+	a.idleApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.IdleApply = on
+			a.armIdleApply()
+		}
+	})
+	addFormRow(presForm, 4, a.tr.T("AUTO_APPLY"), checkStack([]*qt6.QCheckBox{a.applyStartup, a.applyReconnect, a.idleApply}, []*qt6.QToolButton{
+		a.helpButton(a.tr.T("AUTO_APPLY_STARTUP_HINT")),
+		a.helpButton(a.tr.T("AUTO_APPLY_RECONNECT_HINT")),
+		a.helpButton(a.tr.T("AUTO_APPLY_IDLE_HINT")),
+	}), nil)
+
+	a.resumeOnApply = qt6.NewQCheckBox4(a.tr.T("APPLY_RESUME_TIMER"), nil)
+	a.autoUnhide = qt6.NewQCheckBox4(a.tr.T("APPLY_UNHIDE"), nil)
+	a.resumeOnApply.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.ResumeOnApply = on
+		}
+	})
+	a.autoUnhide.OnToggled(func(on bool) {
+		if !a.silent {
+			a.settings.AutoUnhide = on
+		}
+	})
+	addFormRow(presForm, 5, a.tr.T("APPLY_BEHAVIOR"), checkStack([]*qt6.QCheckBox{a.resumeOnApply, a.autoUnhide}, nil), nil)
+
+	a.startupStatus = qt6.NewQComboBox2()
+	a.startupStatus.AddItem3(a.tr.T("STARTUP_STATUS_SHOWN"), qt6.NewQVariant11("shown"))
+	a.startupStatus.AddItem3(a.tr.T("STARTUP_STATUS_HIDDEN"), qt6.NewQVariant11("hidden"))
+	a.startupStatus.AddItem3(a.tr.T("STARTUP_STATUS_PREVIOUS"), qt6.NewQVariant11("previous"))
+	a.startupStatus.OnCurrentIndexChanged(func(i int) {
+		if !a.silent {
+			a.settings.StartupStatus = a.startupStatus.ItemData(i).ToString()
+		}
+	})
+	a.startupTimer = qt6.NewQComboBox2()
+	a.startupTimer.AddItem3(a.tr.T("STARTUP_TIMER_RUNNING"), qt6.NewQVariant11("running"))
+	a.startupTimer.AddItem3(a.tr.T("STARTUP_TIMER_PAUSED"), qt6.NewQVariant11("paused"))
+	a.startupTimer.AddItem3(a.tr.T("STARTUP_TIMER_PREVIOUS"), qt6.NewQVariant11("previous"))
+	a.startupTimer.OnCurrentIndexChanged(func(i int) {
+		if !a.silent {
+			a.settings.StartupTimer = a.startupTimer.ItemData(i).ToString()
+		}
+	})
+	addFormRow(presForm, 6, a.tr.T("STARTUP_PRESETS"), labeledControl(a.tr.T("STARTUP_STATUS"), a.startupStatus.QWidget, a.tr.T("STARTUP_TIMER"), a.startupTimer.QWidget), nil)
 
 	_, igdbLay := newSettingsPane(a.tr.T("SETTINGS_GAME_SEARCH"))
 	intro := qt6.NewQLabel3(a.tr.T("IGDB_INTRO"))
@@ -236,6 +254,43 @@ func (a *App) buildSettings() *qt6.QWidget {
 
 	a.fillAboutLinks()
 	return page
+}
+
+func checkStack(boxes []*qt6.QCheckBox, helps []*qt6.QToolButton) *qt6.QWidget {
+	wrap := qt6.NewQWidget2()
+	lay := qt6.NewQVBoxLayout(wrap)
+	lay.SetContentsMargins(0, 0, 0, 0)
+	lay.SetSpacing(2)
+	for i, box := range boxes {
+		if helps == nil || helps[i] == nil {
+			lay.AddWidget(box.QWidget)
+			continue
+		}
+		row := qt6.NewQWidget2()
+		rowLay := qt6.NewQHBoxLayout(row)
+		rowLay.SetContentsMargins(0, 0, 0, 0)
+		rowLay.SetSpacing(4)
+		rowLay.AddWidget(box.QWidget)
+		rowLay.AddWidget(helps[i].QWidget)
+		rowLay.AddStretch()
+		lay.AddWidget(row)
+	}
+	return wrap
+}
+
+func labeledControl(leftLabel string, left *qt6.QWidget, rightLabel string, right *qt6.QWidget) *qt6.QWidget {
+	wrap := qt6.NewQWidget2()
+	lay := qt6.NewQHBoxLayout(wrap)
+	lay.SetContentsMargins(0, 0, 0, 0)
+	lay.SetSpacing(8)
+	leftText := qt6.NewQLabel3(leftLabel)
+	rightText := qt6.NewQLabel3(rightLabel)
+	lay.AddWidget(leftText.QWidget)
+	lay.AddWidget(left)
+	lay.AddWidget(rightText.QWidget)
+	lay.AddWidget(right)
+	lay.AddStretch()
+	return wrap
 }
 
 func addAutoConnectItem(combo *qt6.QComboBox, label, value, hint string) {
@@ -351,19 +406,28 @@ func (a *App) loadSettingsIntoUI() {
 	a.selectComboData(a.langCombo, a.settings.Language)
 	a.selectComboData(a.prefRegion, string(a.settings.Region))
 	a.selectComboData(a.autoConn, string(a.settings.AutoConnect))
-	if a.autoApply != nil {
-		a.autoApply.SetChecked(a.settings.AutoApply)
-	}
 	a.keepOn.SetChecked(a.settings.KeepOn)
 	a.debugOn.SetChecked(a.settings.DebugLog)
-	if a.autoUnhide != nil {
-		a.autoUnhide.SetChecked(a.settings.AutoUnhide)
+	if a.applyStartup != nil {
+		a.applyStartup.SetChecked(a.settings.ApplyOnStartup)
+	}
+	if a.applyReconnect != nil {
+		a.applyReconnect.SetChecked(a.settings.AutoApply)
+	}
+	if a.idleApply != nil {
+		a.idleApply.SetChecked(a.settings.IdleApply)
 	}
 	if a.resumeOnApply != nil {
 		a.resumeOnApply.SetChecked(a.settings.ResumeOnApply)
 	}
-	if a.idleApply != nil {
-		a.idleApply.SetChecked(a.settings.IdleApply)
+	if a.autoUnhide != nil {
+		a.autoUnhide.SetChecked(a.settings.AutoUnhide)
+	}
+	if a.startupStatus != nil {
+		a.selectComboData(a.startupStatus, startupChoice(a.settings.StartupStatus))
+	}
+	if a.startupTimer != nil {
+		a.selectComboData(a.startupTimer, startupChoice(a.settings.StartupTimer))
 	}
 	a.refreshAutoConnectHint()
 	if a.igdbID != nil {

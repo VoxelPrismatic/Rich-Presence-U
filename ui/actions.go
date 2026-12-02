@@ -320,9 +320,9 @@ func (a *App) connect(andPush bool) {
 			}
 			a.debug("discord connected as %s", user.DisplayName())
 			a.loadAvatar(user)
-			if andPush || a.autoApplySaved() {
+			if andPush {
 				a.pushStatus()
-			} else {
+			} else if !a.autoApplySaved() {
 				a.updateApply()
 			}
 			a.refreshScreensaver()
