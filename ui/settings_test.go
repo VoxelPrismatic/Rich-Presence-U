@@ -143,6 +143,42 @@ func TestPrefsKeepPlatformsWhenAutoConnectIsBool(t *testing.T) {
 	}
 }
 
+func TestGroupSideBySide(t *testing.T) {
+	if !groupSideBySide(540, 360) {
+		t.Fatal("a wide scroll area sits the groups side by side")
+	}
+	if groupSideBySide(360, 360) || groupSideBySide(200, 0) {
+		t.Fatal("a narrow scroll area stacks the groups")
+	}
+}
+
+func TestGroupRowGap(t *testing.T) {
+	if groupRowGap(false) != 0 {
+		t.Fatal("the first row has no gap above it")
+	}
+	if groupRowGap(true) == 0 {
+		t.Fatal("a later row keeps a gap")
+	}
+}
+
+func TestApplyStartupPresets(t *testing.T) {
+	s := Settings{Activity: false, PauseTimer: true, StartupStatus: "shown", StartupTimer: "running"}
+	applyStartupPresets(&s)
+	if !s.Activity || s.PauseTimer {
+		t.Fatalf("shown running = activity %v pause %v", s.Activity, s.PauseTimer)
+	}
+	s = Settings{Activity: true, PauseTimer: false, StartupStatus: "hidden", StartupTimer: "paused"}
+	applyStartupPresets(&s)
+	if s.Activity || !s.PauseTimer {
+		t.Fatalf("hidden paused = activity %v pause %v", s.Activity, s.PauseTimer)
+	}
+	s = Settings{Activity: false, PauseTimer: true}
+	applyStartupPresets(&s)
+	if s.Activity || !s.PauseTimer {
+		t.Fatalf("previous = activity %v pause %v", s.Activity, s.PauseTimer)
+	}
+}
+
 func TestApplyLegacyHide(t *testing.T) {
 	s := defaultSettings()
 	applyLegacyHide(&s, []byte(`{"hide_behavior":"pause"}`))

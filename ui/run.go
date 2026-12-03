@@ -41,6 +41,7 @@ func Main() {
 		log:      logger{dir: client.ConfigDir},
 	}
 	a.log.SetEnabled(a.settings.DebugLog)
+	applyStartupPresets(&a.settings)
 	a.tr.Set(a.settings.Language)
 	qt6.QCoreApplication_SetApplicationName(a.tr.T("APP_TITLE"))
 	// Krohnkite floats windows whose class is wl.float. On Wayland this is the app id.
@@ -72,7 +73,7 @@ func Main() {
 	a.win.Show()
 	a.syncConnectPoll()
 	if a.settings.AutoConnect == connectStartup {
-		a.connect(false)
+		a.connect(a.settings.ApplyOnStartup)
 	}
 	os.Exit(qt6.QApplication_Exec())
 }

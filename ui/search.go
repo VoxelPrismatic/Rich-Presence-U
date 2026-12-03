@@ -13,16 +13,16 @@ import (
 )
 
 func (a *App) setupGameSearch() {
-	a.game.SetMaxVisibleItems(8)
-	a.game.SetSizeAdjustPolicy(qt6.QComboBox__AdjustToMinimumContentsLengthWithIcon)
-	a.game.SetMinimumContentsLength(12)
-	a.game.SetCompleter(nil)
+	a.game.combo.SetMaxVisibleItems(8)
+	a.game.combo.SetSizeAdjustPolicy(qt6.QComboBox__AdjustToMinimumContentsLengthWithIcon)
+	a.game.combo.SetMinimumContentsLength(12)
+	a.game.combo.SetCompleter(nil)
 	// The popup takes keyboard focus when it opens. The line edit stays
 	// drawn as focused, but keystrokes land on the list unless forwarded.
 	a.installGameTypeForwarding()
 	a.installGameThumbDelegate()
 
-	a.game.OnKeyPressEvent(func(super func(e *qt6.QKeyEvent), e *qt6.QKeyEvent) {
+	a.game.combo.OnKeyPressEvent(func(super func(e *qt6.QKeyEvent), e *qt6.QKeyEvent) {
 		if a.gameSearchNav(e) {
 			e.Accept()
 			return
@@ -30,46 +30,46 @@ func (a *App) setupGameSearch() {
 		a.restoreTypedForEdit()
 		super(e)
 	})
-	if le := a.game.LineEdit(); le != nil {
+	if le := a.game.combo.LineEdit(); le != nil {
 		le.OnTextEdited(func(text string) {
-			a.gameTyped = text
-			a.gameNav = false
+			a.search.typed = text
+			a.search.nav = false
 			if a.silent {
 				return
 			}
 			a.onGameTyped(text)
 		})
 	}
-	a.game.OnActivated(func(index int) {
+	a.game.combo.OnActivated(func(index int) {
 		if a.silent {
 			return
 		}
 		a.pickGameIndex(index)
 	})
-	a.game.OnTextHighlighted(func(text string) {
-		a.gameHighlight = text
+	a.game.combo.OnTextHighlighted(func(text string) {
+		a.search.highlight = text
 	})
-	a.game.OnWheelEvent(func(super func(e *qt6.QWheelEvent), e *qt6.QWheelEvent) {
-		if v := a.game.View(); v == nil || !v.IsVisible() {
+	a.game.combo.OnWheelEvent(func(super func(e *qt6.QWheelEvent), e *qt6.QWheelEvent) {
+		if v := a.game.combo.View(); v == nil || !v.IsVisible() {
 			e.Ignore()
 			return
 		}
 		super(e)
 	})
 
-	a.searchTimer = qt6.NewQTimer2(a.game.QObject)
-	a.searchTimer.SetSingleShot(true)
-	a.searchTimer.OnTimeout(func() { a.runStoreSearch() })
+	a.search.timer = qt6.NewQTimer2(a.game.combo.QObject)
+	a.search.timer.SetSingleShot(true)
+	a.search.timer.OnTimeout(func() { a.runStoreSearch() })
 
 	a.refillGameCombo()
 }
 
 func (a *App) installGameTypeForwarding() {
-	view := a.game.View()
+	view := a.game.combo.View()
 	if view == nil {
 		return
 	}
-	a.game.OnEventFilter(func(super func(watched *qt6.QObject, event *qt6.QEvent) bool, watched *qt6.QObject, event *qt6.QEvent) bool {
+	a.game.combo.OnEventFilter(func(super func(watched *qt6.QObject, event *qt6.QEvent) bool, watched *qt6.QObject, event *qt6.QEvent) bool {
 		if a.forwardGameSearchKey(event) {
 			return true
 		}
@@ -79,25 +79,25 @@ func (a *App) installGameTypeForwarding() {
 	if vp := view.Viewport(); vp != nil {
 		watch = append(watch, vp.QObject)
 	}
-	if win := view.Window(); win != nil && win.UnsafePointer() != a.game.Window().UnsafePointer() {
+	if win := view.Window(); win != nil && win.UnsafePointer() != a.game.combo.Window().UnsafePointer() {
 		watch = append(watch, win.QObject)
 	}
 	for _, obj := range watch {
 		if obj != nil {
-			obj.InstallEventFilter(a.game.QObject)
+			obj.InstallEventFilter(a.game.combo.QObject)
 		}
 	}
 }
 
 func (a *App) gamePopupVisible() bool {
-	view := a.game.View()
+	view := a.game.combo.View()
 	return view != nil && view.IsVisible()
 }
 
 // gameSearchNavKey is true for keys the open list owns. ShortcutOverride
 // for these is swallowed so the popup does not also accept the row.
 func (a *App) gameSearchNavKey(key *qt6.QKeyEvent) bool {
-	if key == nil || a.game == nil {
+	if key == nil || a.game.combo == nil {
 		return false
 	}
 	if key.Modifiers()&(qt6.AltModifier|qt6.ControlModifier|qt6.MetaModifier) != 0 {
@@ -135,7 +135,7 @@ func (a *App) gameSearchNav(key *qt6.QKeyEvent) bool {
 }
 
 func (a *App) gamePageStep() int {
-	n := a.game.MaxVisibleItems()
+	n := a.game.combo.MaxVisibleItems()
 	if n < 1 {
 		return 8
 	}
@@ -143,40 +143,40 @@ func (a *App) gamePageStep() int {
 }
 
 func (a *App) moveGameHighlight(delta int) {
-	if a.game == nil || a.game.Count() == 0 || delta == 0 {
+	if a.game.combo == nil || a.game.combo.Count() == 0 || delta == 0 {
 		return
 	}
-	if !a.gameNav {
-		a.gameTyped = a.game.CurrentText()
-		a.gameNav = true
+	if !a.search.nav {
+		a.search.typed = a.game.combo.CurrentText()
+		a.search.nav = true
 	}
 	row := a.highlightedGameRow()
 	if row < 0 {
 		if delta > 0 {
 			row = 0
 		} else {
-			row = a.game.Count() - 1
+			row = a.game.combo.Count() - 1
 		}
 	} else {
 		row += delta
 		if row < 0 {
 			row = 0
 		}
-		if row >= a.game.Count() {
-			row = a.game.Count() - 1
+		if row >= a.game.combo.Count() {
+			row = a.game.combo.Count() - 1
 		}
 	}
 	if !a.gamePopupVisible() {
-		a.game.ShowPopup()
+		a.game.combo.ShowPopup()
 	}
 	a.highlightGameRow(row)
 }
 
 func (a *App) highlightedGameRow() int {
-	if a.game == nil {
+	if a.game.combo == nil {
 		return -1
 	}
-	view := a.game.View()
+	view := a.game.combo.View()
 	if view == nil {
 		return -1
 	}
@@ -188,11 +188,11 @@ func (a *App) highlightedGameRow() int {
 }
 
 func (a *App) highlightGameRow(row int) {
-	if a.game == nil || row < 0 || row >= a.game.Count() {
+	if a.game.combo == nil || row < 0 || row >= a.game.combo.Count() {
 		return
 	}
-	view := a.game.View()
-	model := a.game.Model()
+	view := a.game.combo.View()
+	model := a.game.combo.Model()
 	if view == nil || model == nil {
 		return
 	}
@@ -200,45 +200,45 @@ func (a *App) highlightGameRow(row int) {
 	if mi == nil || !mi.IsValid() {
 		return
 	}
-	name := a.game.ItemText(row)
+	name := a.game.combo.ItemText(row)
 	view.SetCurrentIndex(mi)
 	view.ScrollTo(mi, qt6.QAbstractItemView__EnsureVisible)
-	a.gameHighlight = name
+	a.search.highlight = name
 	// Show the highlighted title without treating it as a new search.
 	prev := a.silent
 	a.silent = true
-	a.game.SetEditText(name)
-	if le := a.game.LineEdit(); le != nil {
+	a.game.combo.SetEditText(name)
+	if le := a.game.combo.LineEdit(); le != nil {
 		le.End(false)
 	}
 	a.silent = prev
 }
 
 func (a *App) restoreTypedForEdit() {
-	if !a.gameNav || a.game == nil {
+	if !a.search.nav || a.game.combo == nil {
 		return
 	}
-	a.gameNav = false
+	a.search.nav = false
 	prev := a.silent
 	a.silent = true
-	a.game.SetEditText(a.gameTyped)
-	if le := a.game.LineEdit(); le != nil {
+	a.game.combo.SetEditText(a.search.typed)
+	if le := a.game.combo.LineEdit(); le != nil {
 		le.End(false)
 	}
 	a.silent = prev
 }
 
 func (a *App) cancelGamePopup() {
-	restore := a.game.CurrentText()
-	if a.gameNav {
-		restore = a.gameTyped
+	restore := a.game.combo.CurrentText()
+	if a.search.nav {
+		restore = a.search.typed
 	}
-	a.gameNav = false
+	a.search.nav = false
 	prev := a.silent
 	a.silent = true
-	a.game.HidePopup()
-	a.game.SetEditText(restore)
-	if le := a.game.LineEdit(); le != nil {
+	a.game.combo.HidePopup()
+	a.game.combo.SetEditText(restore)
+	if le := a.game.combo.LineEdit(); le != nil {
 		le.End(false)
 	}
 	a.silent = prev
@@ -246,19 +246,19 @@ func (a *App) cancelGamePopup() {
 
 func (a *App) acceptGameHighlight() {
 	row := a.highlightedGameRow()
-	if row < 0 || a.game == nil || row >= a.game.Count() {
+	if row < 0 || a.game.combo == nil || row >= a.game.combo.Count() {
 		return
 	}
-	a.gameNav = false
-	a.game.HidePopup()
+	a.search.nav = false
+	a.game.combo.HidePopup()
 	a.pickGameIndex(row)
 }
 
 func (a *App) forwardGameSearchKey(event *qt6.QEvent) bool {
-	if a.game == nil || a.relayingGameKey || event == nil {
+	if a.game.combo == nil || a.search.relayingKey || event == nil {
 		return false
 	}
-	view := a.game.View()
+	view := a.game.combo.View()
 	if view == nil || !view.IsVisible() {
 		return false
 	}
@@ -286,18 +286,18 @@ func (a *App) forwardGameSearchKey(event *qt6.QEvent) bool {
 }
 
 func (a *App) relayGameSearchKey(event *qt6.QEvent) bool {
-	le := a.game.LineEdit()
+	le := a.game.combo.LineEdit()
 	if le == nil {
 		return false
 	}
 	a.restoreTypedForEdit()
-	le = a.game.LineEdit()
+	le = a.game.combo.LineEdit()
 	if le == nil {
 		return false
 	}
-	a.relayingGameKey = true
+	a.search.relayingKey = true
 	le.Event(event)
-	a.relayingGameKey = false
+	a.search.relayingKey = false
 	return true
 }
 
@@ -311,14 +311,14 @@ func (a *App) refillGameCombo() {
 }
 
 func (a *App) comboCaret() (text string, cursor, selStart, selLen int, focused, popup bool) {
-	if a.game == nil {
+	if a.game.combo == nil {
 		return
 	}
-	text = a.game.CurrentText()
-	if v := a.game.View(); v != nil {
+	text = a.game.combo.CurrentText()
+	if v := a.game.combo.View(); v != nil {
 		popup = v.IsVisible()
 	}
-	le := a.game.LineEdit()
+	le := a.game.combo.LineEdit()
 	if le == nil {
 		return
 	}
@@ -332,11 +332,11 @@ func (a *App) comboCaret() (text string, cursor, selStart, selLen int, focused, 
 }
 
 func (a *App) restoreComboCaret(text string, cursor, selStart, selLen int, focused bool) {
-	if a.game == nil {
+	if a.game.combo == nil {
 		return
 	}
-	a.game.SetEditText(text)
-	le := a.game.LineEdit()
+	a.game.combo.SetEditText(text)
+	le := a.game.combo.LineEdit()
 	if le == nil {
 		return
 	}
@@ -354,54 +354,54 @@ func (a *App) restoreComboCaret(text string, cursor, selStart, selLen int, focus
 }
 
 func (a *App) setSearchHits(games []nso.Game, show bool) {
-	if a.game == nil {
+	if a.game.combo == nil {
 		return
 	}
-	a.searchHits = games
+	a.search.hits = games
 	text, cursor, selStart, selLen, focused, popup := a.comboCaret()
-	keep := a.gameHighlight
+	keep := a.search.highlight
 	prev := a.silent
 	a.silent = true
-	a.game.Clear()
+	a.game.combo.Clear()
 	region := a.preferredRegion()
 	px := a.gameIconPx()
-	a.gameThumbs = map[string]*qt6.QPixmap{}
+	a.search.thumbs = map[string]*qt6.QPixmap{}
 	for _, g := range games {
 		if pix := a.cachedGameThumb(g, px); pix != nil {
-			a.gameThumbs[g.ID] = pix
+			a.search.thumbs[g.ID] = pix
 		}
-		a.game.AddItem3(g.Title(region), qt6.NewQVariant11(g.ID))
+		a.game.combo.AddItem3(g.Title(region), qt6.NewQVariant11(g.ID))
 	}
 	a.restoreComboCaret(text, cursor, selStart, selLen, focused)
-	if show && a.game.Count() > 0 && strings.TrimSpace(text) != "" && (focused || popup) {
+	if show && a.game.combo.Count() > 0 && strings.TrimSpace(text) != "" && (focused || popup) {
 		if !popup {
-			a.game.ShowPopup()
+			a.game.combo.ShowPopup()
 		}
 		a.restoreComboCaret(text, cursor, selStart, selLen, true)
 		a.restoreGameHighlight(keep)
 	}
 	a.silent = prev
 	if show {
-		a.fetchGameThumbs(games, a.searchGen, px)
+		a.fetchGameThumbs(games, a.search.gen, px)
 	}
 }
 
 func (a *App) pickGameIndex(index int) {
-	if a.game == nil || index < 0 || index >= a.game.Count() {
+	if a.game.combo == nil || index < 0 || index >= a.game.combo.Count() {
 		return
 	}
-	a.gameNav = false
-	if id := a.game.ItemData(index).ToString(); id != "" {
+	a.search.nav = false
+	if id := a.game.combo.ItemData(index).ToString(); id != "" {
 		a.rememberAndSet(id)
 		return
 	}
-	a.pickCompletion(a.game.ItemText(index))
+	a.pickCompletion(a.game.combo.ItemText(index))
 }
 
 func (a *App) rememberAndSet(id string) {
 	var game nso.Game
 	found := false
-	for _, g := range a.searchHits {
+	for _, g := range a.search.hits {
 		if g.ID == id {
 			game = g
 			found = true
@@ -449,13 +449,13 @@ func (a *App) pickCompletion(text string) {
 		return
 	}
 	region := a.preferredRegion()
-	for _, g := range a.searchHits {
+	for _, g := range a.search.hits {
 		if g.Title(region) == text {
 			a.rememberAndSet(g.ID)
 			return
 		}
 	}
-	hits := nso.Search(a.searchHits, text, region)
+	hits := nso.Search(a.search.hits, text, region)
 	for _, h := range hits {
 		if h.Exact || h.DisplayTitle == text {
 			a.rememberAndSet(h.Game.ID)
@@ -465,31 +465,31 @@ func (a *App) pickCompletion(text string) {
 }
 
 func (a *App) gameIDForTitle(text string) string {
-	if a.game == nil || text == "" {
+	if a.game.combo == nil || text == "" {
 		return ""
 	}
-	idx := a.game.FindText(text)
+	idx := a.game.combo.FindText(text)
 	if idx < 0 {
 		return ""
 	}
-	return a.game.ItemData(idx).ToString()
+	return a.game.combo.ItemData(idx).ToString()
 }
 
 func (a *App) scheduleGameSearch() {
-	a.searchGen++
-	if a.searchTimer != nil {
-		a.searchTimer.Start(250)
+	a.search.gen++
+	if a.search.timer != nil {
+		a.search.timer.Start(250)
 	}
 }
 
 func (a *App) searchQuery() string {
-	if a.gameNav {
-		return strings.TrimSpace(a.gameTyped)
+	if a.search.nav {
+		return strings.TrimSpace(a.search.typed)
 	}
-	if a.game == nil {
+	if a.game.combo == nil {
 		return ""
 	}
-	return strings.TrimSpace(a.game.CurrentText())
+	return strings.TrimSpace(a.game.combo.CurrentText())
 }
 
 func (a *App) runStoreSearch() {
@@ -516,7 +516,7 @@ func (a *App) runStoreSearch() {
 		a.setSearchHits(games, text != "" && remote)
 		return
 	}
-	gen := a.searchGen
+	gen := a.search.gen
 	plat, _ := a.platform()
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
@@ -538,7 +538,7 @@ func (a *App) runStoreSearch() {
 			}
 		}
 		mainthread.Start(func() {
-			if gen != a.searchGen || a.searchQuery() != text {
+			if gen != a.search.gen || a.searchQuery() != text {
 				return
 			}
 			local := nso.Search(a.nso.Games(sys), text, display)
@@ -574,31 +574,31 @@ func igdbHitsToGames(hits []igdb.GameHit) []nso.Game {
 }
 
 func (a *App) gameSearchOpen() bool {
-	if a.game == nil {
+	if a.game.combo == nil {
 		return false
 	}
-	if a.game.HasFocus() {
+	if a.game.combo.HasFocus() {
 		return true
 	}
-	if le := a.game.LineEdit(); le != nil && le.HasFocus() {
+	if le := a.game.combo.LineEdit(); le != nil && le.HasFocus() {
 		return true
 	}
-	if v := a.game.View(); v != nil && v.IsVisible() {
+	if v := a.game.combo.View(); v != nil && v.IsVisible() {
 		return true
 	}
 	return false
 }
 
 func (a *App) restoreGameHighlight(keep string) {
-	if keep == "" || a.game == nil {
+	if keep == "" || a.game.combo == nil {
 		return
 	}
-	idx := a.game.FindText(keep)
+	idx := a.game.combo.FindText(keep)
 	if idx < 0 {
 		return
 	}
-	view := a.game.View()
-	model := a.game.Model()
+	view := a.game.combo.View()
+	model := a.game.combo.Model()
 	if view == nil || model == nil {
 		return
 	}
@@ -606,15 +606,15 @@ func (a *App) restoreGameHighlight(keep string) {
 	if mi != nil && mi.IsValid() {
 		view.SetCurrentIndex(mi)
 		view.ScrollTo(mi, qt6.QAbstractItemView__EnsureVisible)
-		a.gameHighlight = keep
+		a.search.highlight = keep
 	}
 }
 
 func (a *App) gameFontPx() int {
-	if a.game == nil {
+	if a.game.combo == nil {
 		return 16
 	}
-	h := a.game.FontMetrics().Height()
+	h := a.game.combo.FontMetrics().Height()
 	if h < 1 {
 		return 16
 	}
@@ -626,7 +626,7 @@ func (a *App) gameIconPx() int {
 }
 
 func (a *App) installGameThumbDelegate() {
-	view := a.game.View()
+	view := a.game.combo.View()
 	if view == nil {
 		return
 	}
@@ -656,14 +656,14 @@ func (a *App) installGameThumbDelegate() {
 }
 
 func (a *App) gameThumbAt(index *qt6.QModelIndex) *qt6.QPixmap {
-	if index == nil || !index.IsValid() || a.gameThumbs == nil {
+	if index == nil || !index.IsValid() || a.search.thumbs == nil {
 		return nil
 	}
 	id := ""
 	if v := index.DataWithRole(int(qt6.UserRole)); v != nil {
 		id = v.ToString()
 	}
-	return a.gameThumbs[id]
+	return a.search.thumbs[id]
 }
 
 func (a *App) cachedGameThumb(g nso.Game, px int) *qt6.QPixmap {
@@ -689,11 +689,11 @@ func (a *App) fetchGameThumbs(games []nso.Game, gen, px int) {
 	if a.nso == nil || len(games) == 0 {
 		return
 	}
-	if a.thumbCancel != nil {
-		a.thumbCancel()
+	if a.search.thumbCancel != nil {
+		a.search.thumbCancel()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	a.thumbCancel = cancel
+	a.search.thumbCancel = cancel
 	region := a.preferredRegion()
 	list := append([]nso.Game{}, games...)
 	if len(list) > 30 {
@@ -725,22 +725,22 @@ func (a *App) fetchGameThumbs(games []nso.Game, gen, px int) {
 }
 
 func (a *App) setGameThumb(gen int, id, path string, px int) {
-	if a.game == nil || gen != a.searchGen || id == "" {
+	if a.game.combo == nil || gen != a.search.gen || id == "" {
 		return
 	}
 	pix := gameThumbPixmap(path, px)
 	if pix == nil {
 		return
 	}
-	for row := 0; row < a.game.Count(); row++ {
-		if a.game.ItemData(row).ToString() != id {
+	for row := 0; row < a.game.combo.Count(); row++ {
+		if a.game.combo.ItemData(row).ToString() != id {
 			continue
 		}
-		if a.gameThumbs == nil {
-			a.gameThumbs = map[string]*qt6.QPixmap{}
+		if a.search.thumbs == nil {
+			a.search.thumbs = map[string]*qt6.QPixmap{}
 		}
-		a.gameThumbs[id] = pix
-		if v := a.game.View(); v != nil && v.Viewport() != nil {
+		a.search.thumbs[id] = pix
+		if v := a.game.combo.View(); v != nil && v.Viewport() != nil {
 			v.Viewport().Update()
 		}
 		return

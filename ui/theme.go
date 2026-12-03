@@ -62,11 +62,11 @@ func (a *App) watchIconScheme() {
 }
 
 func (a *App) refreshThemeIcons() {
-	if a.settingsBack != nil {
-		a.settingsBack.SetIcon(iconNamed("go-previous", "go-previous"))
+	if a.settingsUI.back != nil {
+		a.settingsUI.back.SetIcon(iconNamed("go-previous", "go-previous"))
 	}
-	if a.descIcon != nil {
-		a.descIcon.SetPixmap(iconPublic().Pixmap2(16, 16))
+	if a.game.descIcon != nil {
+		a.game.descIcon.SetPixmap(iconPublic().Pixmap2(16, 16))
 	}
 	if a.clk.icon != nil {
 		a.clk.icon.SetPixmap(iconGames().Pixmap2(16, 16))
@@ -75,26 +75,26 @@ func (a *App) refreshThemeIcons() {
 		a.clk.reset.SetIcon(iconNamed("view-refresh", "view-refresh"))
 	}
 	a.refreshClockMode()
-	if a.cfgBtn != nil {
-		a.cfgBtn.SetIcon(iconNamed("configure", "configure"))
+	if a.bar.cfgBtn != nil {
+		a.bar.cfgBtn.SetIcon(iconNamed("configure", "configure"))
 	}
-	if a.platBack != nil {
-		a.platBack.SetIcon(iconNamed("go-previous", "go-previous"))
+	if a.plat.back != nil {
+		a.plat.back.SetIcon(iconNamed("go-previous", "go-previous"))
 	}
-	if a.platFind != nil {
-		a.platFind.SetIcon(iconFind())
+	if a.plat.find != nil {
+		a.plat.find.SetIcon(iconFind())
 	}
-	for _, b := range a.helpBtns {
+	for _, b := range a.settingsUI.helpBtns {
 		if b != nil {
 			b.SetIcon(iconHelp())
 		}
 	}
-	if a.dataCombo != nil {
-		a.dataCombo.SetItemIcon(0, iconNamed("action-unavailable", "action-unavailable-symbolic"))
-		a.dataCombo.SetItemIcon(1, iconNamed("edit-clear-history", "edit-clear-history"))
-		a.dataCombo.SetItemIcon(2, iconNamed("user-trash", "albumfolder-user-trash"))
-		if a.dataBtn != nil {
-			a.dataBtn.SetIcon(a.dataCombo.ItemIcon(a.dataCombo.CurrentIndex()))
+	if a.settingsUI.dataCombo != nil {
+		a.settingsUI.dataCombo.SetItemIcon(0, iconNamed("action-unavailable", "action-unavailable-symbolic"))
+		a.settingsUI.dataCombo.SetItemIcon(1, iconNamed("edit-clear-history", "edit-clear-history"))
+		a.settingsUI.dataCombo.SetItemIcon(2, iconNamed("user-trash", "albumfolder-user-trash"))
+		if a.settingsUI.dataBtn != nil {
+			a.settingsUI.dataBtn.SetIcon(a.settingsUI.dataCombo.ItemIcon(a.settingsUI.dataCombo.CurrentIndex()))
 		}
 	}
 	a.updateApply()
