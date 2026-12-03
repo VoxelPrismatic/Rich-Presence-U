@@ -1,16 +1,9 @@
 package ui
 
 import (
-	"context"
 	"fmt"
-	"strings"
-	"time"
 
 	"github.com/mappu/miqt/qt6"
-	"github.com/mappu/miqt/qt6/mainthread"
-	"github.com/voxelprismatic/richpresenceu/igdb"
-	"github.com/voxelprismatic/richpresenceu/locales"
-	"github.com/voxelprismatic/richpresenceu/nso"
 	"github.com/voxelprismatic/richpresenceu/svc"
 )
 
@@ -27,208 +20,22 @@ func (a *App) buildSettings() *qt6.QWidget {
 	head.AddStretch()
 	box.AddLayout(head.QLayout)
 
-	_, locLay := newSettingsPane(a.tr.T("SETTINGS_LOCALIZATION"))
-	locForm := settingsForm(locLay)
-	a.settingsUI.lang = qt6.NewQComboBox2()
-	a.settingsUI.lang.AddItem3(a.tr.T("LANGUAGE_AUTO"), qt6.NewQVariant11(""))
-	for _, code := range localeCodes() {
-		a.settingsUI.lang.AddItem3(localeNames[code], qt6.NewQVariant11(code))
-	}
-	a.settingsUI.lang.OnCurrentIndexChanged(func(i int) {
-		if a.silent {
-			return
-		}
-		a.settings.Language = a.settingsUI.lang.ItemData(i).ToString()
-		a.tr.Set(a.settings.Language)
-	})
-	addFormRow(locForm, 0, a.tr.T("LANGUAGE_TITLE"), a.settingsUI.lang.QWidget, nil)
-
-	a.settingsUI.region = qt6.NewQComboBox2()
-	a.settingsUI.region.AddItem3(a.tr.T("REGION_US"), qt6.NewQVariant11("US"))
-	a.settingsUI.region.AddItem3(a.tr.T("REGION_EU"), qt6.NewQVariant11("EU"))
-	a.settingsUI.region.AddItem3(a.tr.T("REGION_JP"), qt6.NewQVariant11("JP"))
-	a.settingsUI.region.OnCurrentIndexChanged(func(i int) {
-		if a.silent {
-			return
-		}
-		if r, ok := nso.ParseRegion(a.settingsUI.region.ItemData(i).ToString()); ok {
-			a.settings.Region = r
-			a.refillGameCombo()
-			a.refreshGameUI()
-			a.updateApply()
-		}
-	})
-	addFormRow(locForm, 1, a.tr.T("REGION_TITLE"), a.settingsUI.region.QWidget, nil)
-
-	_, presLay := newSettingsPane(a.tr.T("SETTINGS_PRESENCE"))
-	presForm := settingsForm(presLay)
-	a.settingsUI.autoConn = qt6.NewQComboBox2()
-	addAutoConnectItem(a.settingsUI.autoConn, a.tr.T("AUTOCONNECT_NEVER"), string(connectNever), a.tr.T("AUTOCONNECT_HINT_NEVER"))
-	addAutoConnectItem(a.settingsUI.autoConn, a.tr.T("AUTOCONNECT_STARTUP"), string(connectStartup), a.tr.T("AUTOCONNECT_HINT_STARTUP"))
-	addAutoConnectItem(a.settingsUI.autoConn, a.tr.T("AUTOCONNECT_POLL"), string(connectPoll), a.tr.T("AUTOCONNECT_HINT_POLL"))
-	if view := a.settingsUI.autoConn.View(); view != nil {
-		view.SetMouseTracking(true)
-	}
-	a.settingsUI.autoConnHelp = a.helpButton("")
-	a.settingsUI.autoConn.OnCurrentIndexChanged(func(i int) {
-		a.refreshAutoConnectHint()
-		if a.silent {
-			return
-		}
-		a.settings.AutoConnect = connectMode(a.settingsUI.autoConn.ItemData(i).ToString())
-		a.syncConnectPoll()
-	})
-	a.settingsUI.autoConn.OnHighlighted(func(i int) {
-		if i < 0 {
-			return
-		}
-		a.settingsUI.autoConn.SetToolTip(a.tr.T(autoConnectHint(connectMode(a.settingsUI.autoConn.ItemData(i).ToString()))))
-	})
-	a.settingsUI.autoConn.OnHidePopup(func(super func()) {
-		super()
-		a.refreshAutoConnectHint()
-	})
-	addFormRow(presForm, 0, a.tr.T("AUTOCONNECT_TITLE"), a.settingsUI.autoConn.QWidget, a.settingsUI.autoConnHelp)
-
-	a.settingsUI.keepOn = qt6.NewQCheckBox2()
-	a.settingsUI.keepOn.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.KeepOn = on
-			a.refreshScreensaver()
-		}
-	})
-	addFormRow(presForm, 1, a.tr.T("KEEPON_TITLE"), a.settingsUI.keepOn.QWidget, a.helpButton(a.tr.T("KEEPON_HINT")))
-
-	a.settingsUI.debugOn = qt6.NewQCheckBox2()
-	a.settingsUI.debugOn.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.DebugLog = on
-			a.log.SetEnabled(on)
-		}
-	})
-	addFormRow(presForm, 2, a.tr.T("DEBUG_TITLE"), a.settingsUI.debugOn.QWidget, a.helpButton(a.tr.T("DEBUG_HINT")))
-
-	dataWrap := qt6.NewQWidget2()
-	dw := qt6.NewQHBoxLayout(dataWrap)
-	dw.SetContentsMargins(0, 0, 0, 0)
-	a.settingsUI.dataCombo = qt6.NewQComboBox2()
-	a.settingsUI.dataCombo.AddItem4(iconNamed("action-unavailable", "action-unavailable-symbolic"), a.tr.T("DATA_SELECT"), qt6.NewQVariant11(""))
-	a.settingsUI.dataCombo.AddItem4(iconNamed("edit-clear-history", "edit-clear-history"), a.tr.T("RESET_CACHE_TITLE"), qt6.NewQVariant11("cache"))
-	a.settingsUI.dataCombo.AddItem4(iconNamed("user-trash", "albumfolder-user-trash"), a.tr.T("RESET_ALL_TITLE"), qt6.NewQVariant11("all"))
-	a.settingsUI.dataBtn = qt6.NewQPushButton2()
-	a.settingsUI.dataBtn.SetIcon(iconNamed("action-unavailable", "action-unavailable-symbolic"))
-	a.settingsUI.dataCombo.OnCurrentIndexChanged(func(i int) {
-		a.settingsUI.dataBtn.SetIcon(a.settingsUI.dataCombo.ItemIcon(i))
-	})
-	a.settingsUI.dataBtn.OnClicked(func() { a.onDataAction() })
-	dw.AddWidget(a.settingsUI.dataCombo.QWidget)
-	dw.AddWidget(a.settingsUI.dataBtn.QWidget)
-	dw.AddStretch()
-	addFormRow(presForm, 3, a.tr.T("DATA_TITLE"), dataWrap, a.helpButton(a.tr.T("DATA_HINT")))
-
-	presLay.AddWidget(hline().QWidget)
-
-	a.settingsUI.applyStartup = qt6.NewQCheckBox4(a.tr.T("AUTO_APPLY_STARTUP"), nil)
-	a.settingsUI.applyReconnect = qt6.NewQCheckBox4(a.tr.T("AUTO_APPLY_RECONNECT"), nil)
-	a.settingsUI.idleApply = qt6.NewQCheckBox4(a.tr.T("AUTO_APPLY_IDLE"), nil)
-	a.settingsUI.applyStartup.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.ApplyOnStartup = on
-		}
-	})
-	a.settingsUI.applyReconnect.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.AutoApply = on
-		}
-	})
-	a.settingsUI.idleApply.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.IdleApply = on
-			a.armIdleApply()
-		}
-	})
-	addFormRow(presForm, 4, a.tr.T("AUTO_APPLY"), checkStack([]*qt6.QCheckBox{a.settingsUI.applyStartup, a.settingsUI.applyReconnect, a.settingsUI.idleApply}, []*qt6.QToolButton{
-		a.helpButton(a.tr.T("AUTO_APPLY_STARTUP_HINT")),
-		a.helpButton(a.tr.T("AUTO_APPLY_RECONNECT_HINT")),
-		a.helpButton(a.tr.T("AUTO_APPLY_IDLE_HINT")),
-	}), nil)
-
-	a.settingsUI.resumeOnApply = qt6.NewQCheckBox4(a.tr.T("APPLY_RESUME_TIMER"), nil)
-	a.settingsUI.autoUnhide = qt6.NewQCheckBox4(a.tr.T("APPLY_UNHIDE"), nil)
-	a.settingsUI.resumeOnApply.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.ResumeOnApply = on
-		}
-	})
-	a.settingsUI.autoUnhide.OnToggled(func(on bool) {
-		if !a.silent {
-			a.settings.AutoUnhide = on
-		}
-	})
-	addFormRow(presForm, 5, a.tr.T("APPLY_BEHAVIOR"), checkStack([]*qt6.QCheckBox{a.settingsUI.resumeOnApply, a.settingsUI.autoUnhide}, nil), nil)
-
-	a.settingsUI.startupStatus = qt6.NewQComboBox2()
-	a.settingsUI.startupStatus.AddItem3(a.tr.T("STARTUP_STATUS_SHOWN"), qt6.NewQVariant11("shown"))
-	a.settingsUI.startupStatus.AddItem3(a.tr.T("STARTUP_STATUS_HIDDEN"), qt6.NewQVariant11("hidden"))
-	a.settingsUI.startupStatus.AddItem3(a.tr.T("STARTUP_STATUS_PREVIOUS"), qt6.NewQVariant11("previous"))
-	a.settingsUI.startupStatus.OnCurrentIndexChanged(func(i int) {
-		if !a.silent {
-			a.settings.StartupStatus = a.settingsUI.startupStatus.ItemData(i).ToString()
-		}
-	})
-	a.settingsUI.startupTimer = qt6.NewQComboBox2()
-	a.settingsUI.startupTimer.AddItem3(a.tr.T("STARTUP_TIMER_RUNNING"), qt6.NewQVariant11("running"))
-	a.settingsUI.startupTimer.AddItem3(a.tr.T("STARTUP_TIMER_PAUSED"), qt6.NewQVariant11("paused"))
-	a.settingsUI.startupTimer.AddItem3(a.tr.T("STARTUP_TIMER_PREVIOUS"), qt6.NewQVariant11("previous"))
-	a.settingsUI.startupTimer.OnCurrentIndexChanged(func(i int) {
-		if !a.silent {
-			a.settings.StartupTimer = a.settingsUI.startupTimer.ItemData(i).ToString()
-		}
-	})
-	addFormRow(presForm, 6, a.tr.T("STARTUP_PRESETS"), labeledControl(a.tr.T("STARTUP_STATUS"), a.settingsUI.startupStatus.QWidget, a.tr.T("STARTUP_TIMER"), a.settingsUI.startupTimer.QWidget), nil)
-
-	_, igdbLay := newSettingsPane(a.tr.T("SETTINGS_GAME_SEARCH"))
-	intro := qt6.NewQLabel3(a.tr.T("IGDB_INTRO"))
-	intro.SetWordWrap(true)
-	igdbLay.AddWidget(intro.QWidget)
-	steps := linkLabel(locales.GameSearchInstructions(a.tr.T("IGDB_INSTRUCTIONS"), ""))
-	steps.SetWordWrap(true)
-	steps.SetAlignment(qt6.AlignLeft | qt6.AlignTop)
-	igdbLay.AddWidget(steps.QWidget)
-	a.settingsUI.igdbID = qt6.NewQLineEdit2()
-	a.settingsUI.igdbID.SetPlaceholderText(a.tr.T("IGDB_CLIENT_ID"))
-	a.settingsUI.igdbID.OnEditingFinished(func() { a.saveIGDBCredentials() })
-	a.settingsUI.igdbSecret = qt6.NewQLineEdit2()
-	a.settingsUI.igdbSecret.SetPlaceholderText(a.tr.T("IGDB_CLIENT_SECRET"))
-	a.settingsUI.igdbSecret.SetEchoMode(qt6.QLineEdit__Password)
-	a.settingsUI.igdbSecret.OnEditingFinished(func() { a.saveIGDBCredentials() })
-	igdbLay.AddWidget(a.settingsUI.igdbID.QWidget)
-	igdbLay.AddWidget(a.settingsUI.igdbSecret.QWidget)
-	igdbBtns := qt6.NewQHBoxLayout2()
-	igdbBtns.SetContentsMargins(0, 0, 0, 0)
-	testBtn := qt6.NewQPushButton3(a.tr.T("IGDB_TEST"))
-	testBtn.OnClicked(func() { a.testIGDB() })
-	a.settingsUI.igdbStatus = qt6.NewQLabel3(a.tr.T("IGDB_STATUS_UNTESTED"))
-	igdbBtns.AddWidget(testBtn.QWidget)
-	igdbBtns.AddWidget(a.settingsUI.igdbStatus.QWidget)
-	igdbBtns.AddStretch()
-	igdbLay.AddLayout(igdbBtns.QLayout)
+	appLay := a.buildApplicationTab()
+	igdbLay := a.buildSearchTab()
 
 	_, creditsLay := newSettingsPane(a.tr.T("ABOUT_CREDITS"))
 	creditsLay.AddWidget(a.buildAboutTable())
 
-	locLay.AddStretch()
-	presLay.AddStretch()
+	appLay.AddStretch()
 	igdbLay.AddStretch()
 	creditsLay.AddStretch()
 
 	names := []string{
-		a.tr.T("SETTINGS_LOCALIZATION"),
 		a.tr.T("SETTINGS_PRESENCE"),
 		a.tr.T("SETTINGS_GAME_SEARCH"),
 		a.tr.T("ABOUT_CREDITS"),
 	}
-	panes := []*qt6.QVBoxLayout{locLay, presLay, igdbLay, creditsLay}
+	panes := []*qt6.QVBoxLayout{appLay, igdbLay, creditsLay}
 	list := qt6.NewQListWidget2()
 	list.SetFixedWidth(220)
 	list.SetHorizontalScrollBarPolicy(qt6.ScrollBarAlwaysOff)
@@ -254,60 +61,6 @@ func (a *App) buildSettings() *qt6.QWidget {
 
 	a.fillAboutLinks()
 	return page
-}
-
-func checkStack(boxes []*qt6.QCheckBox, helps []*qt6.QToolButton) *qt6.QWidget {
-	wrap := qt6.NewQWidget2()
-	lay := qt6.NewQVBoxLayout(wrap)
-	lay.SetContentsMargins(0, 0, 0, 0)
-	lay.SetSpacing(2)
-	for i, box := range boxes {
-		if helps == nil || helps[i] == nil {
-			lay.AddWidget(box.QWidget)
-			continue
-		}
-		row := qt6.NewQWidget2()
-		rowLay := qt6.NewQHBoxLayout(row)
-		rowLay.SetContentsMargins(0, 0, 0, 0)
-		rowLay.SetSpacing(4)
-		rowLay.AddWidget(box.QWidget)
-		rowLay.AddWidget(helps[i].QWidget)
-		rowLay.AddStretch()
-		lay.AddWidget(row)
-	}
-	return wrap
-}
-
-func labeledControl(leftLabel string, left *qt6.QWidget, rightLabel string, right *qt6.QWidget) *qt6.QWidget {
-	wrap := qt6.NewQWidget2()
-	lay := qt6.NewQHBoxLayout(wrap)
-	lay.SetContentsMargins(0, 0, 0, 0)
-	lay.SetSpacing(8)
-	leftText := qt6.NewQLabel3(leftLabel)
-	rightText := qt6.NewQLabel3(rightLabel)
-	lay.AddWidget(leftText.QWidget)
-	lay.AddWidget(left)
-	lay.AddWidget(rightText.QWidget)
-	lay.AddWidget(right)
-	lay.AddStretch()
-	return wrap
-}
-
-func addAutoConnectItem(combo *qt6.QComboBox, label, value, hint string) {
-	combo.AddItem3(label, qt6.NewQVariant11(value))
-	combo.SetItemData2(combo.Count()-1, qt6.NewQVariant11(hint), int(qt6.ToolTipRole))
-}
-
-func (a *App) refreshAutoConnectHint() {
-	if a.settingsUI.autoConn == nil {
-		return
-	}
-	mode := connectMode(a.settingsUI.autoConn.ItemData(a.settingsUI.autoConn.CurrentIndex()).ToString())
-	tip := a.tr.T(autoConnectHint(mode))
-	a.settingsUI.autoConn.SetToolTip(tip)
-	if a.settingsUI.autoConnHelp != nil {
-		a.settingsUI.autoConnHelp.SetToolTip(tip)
-	}
 }
 
 func newSettingsPane(title string) (*qt6.QWidget, *qt6.QVBoxLayout) {
@@ -437,76 +190,4 @@ func (a *App) loadSettingsIntoUI() {
 		a.settingsUI.igdbSecret.SetText(a.settings.IGDBClientSecret)
 	}
 	a.silent = false
-}
-
-func (a *App) saveIGDBCredentials() {
-	if a.silent {
-		return
-	}
-	id, secret := "", ""
-	if a.settingsUI.igdbID != nil {
-		id = strings.TrimSpace(a.settingsUI.igdbID.Text())
-	}
-	if a.settingsUI.igdbSecret != nil {
-		secret = strings.TrimSpace(a.settingsUI.igdbSecret.Text())
-	}
-	if id == a.settings.IGDBClientID && secret == a.settings.IGDBClientSecret {
-		return
-	}
-	a.settings.IGDBClientID = id
-	a.settings.IGDBClientSecret = secret
-	if a.igdbAPI != nil {
-		a.igdbAPI.SetCredentials(id, secret)
-	}
-	a.setIGDBStatus(a.tr.T("IGDB_STATUS_UNTESTED"))
-	a.persist()
-}
-
-func (a *App) setIGDBStatus(text string) {
-	if a.settingsUI.igdbStatus != nil {
-		a.settingsUI.igdbStatus.SetText(text)
-	}
-}
-
-func (a *App) igdbFailText(err error) string {
-	switch igdb.Classify(err) {
-	case igdb.FailTimeout:
-		return a.tr.T("IGDB_TEST_TIMEOUT")
-	case igdb.FailUnauthorized:
-		return a.tr.T("IGDB_TEST_UNAUTHORIZED")
-	default:
-		return a.tr.T("IGDB_TEST_FAIL")
-	}
-}
-
-func (a *App) finishIGDBTest(err error) {
-	if err == nil {
-		a.setIGDBStatus(a.tr.T("IGDB_STATUS_OK"))
-		return
-	}
-	a.debug("igdb ping: %v", err)
-	a.setIGDBStatus(a.tr.T("IGDB_STATUS_FAIL"))
-	qt6.QMessageBox_Warning(a.win.QWidget, a.tr.T("IGDB_TITLE"), popupText(a.igdbFailText(err)))
-}
-
-func (a *App) testIGDB() {
-	a.saveIGDBCredentials()
-	if a.igdbAPI == nil {
-		a.finishIGDBTest(igdb.ErrNoCredentials)
-		return
-	}
-	a.settingsUI.igdbTestGen++
-	gen := a.settingsUI.igdbTestGen
-	api := a.igdbAPI
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
-		defer cancel()
-		err := api.Ping(ctx)
-		mainthread.Start(func() {
-			if gen != a.settingsUI.igdbTestGen {
-				return
-			}
-			a.finishIGDBTest(err)
-		})
-	}()
 }

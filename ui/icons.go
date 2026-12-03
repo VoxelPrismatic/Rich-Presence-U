@@ -57,6 +57,18 @@ func iconFind() *qt6.QIcon {
 	return pickIcon("actions", "edit-find", "edit-find")
 }
 
+// spacerHelpButton keeps a checkbox row the same width as a row with a real
+// help button. It has no icon, no tip, no hover frame, and the arrow cursor.
+func (a *App) spacerHelpButton() *qt6.QToolButton {
+	b := qt6.NewQToolButton2()
+	b.SetAutoRaise(true)
+	b.SetFocusPolicy(qt6.NoFocus)
+	b.SetCursor(qt6.NewQCursor2(qt6.ArrowCursor))
+	b.SetStyleSheet("QToolButton { background: transparent; border: none; } QToolButton:hover { background: transparent; border: none; }")
+	b.SetAttribute(qt6.WA_TransparentForMouseEvents)
+	return b
+}
+
 func (a *App) helpButton(tip string) *qt6.QToolButton {
 	b := qt6.NewQToolButton2()
 	b.SetIcon(iconHelp())
