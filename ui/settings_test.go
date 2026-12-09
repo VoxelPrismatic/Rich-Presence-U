@@ -161,6 +161,20 @@ func TestGroupRowGap(t *testing.T) {
 	}
 }
 
+func TestConsumeStartupApply(t *testing.T) {
+	a := &App{settings: Settings{ApplyOnStartup: true}}
+	if !a.consumeStartupApply() {
+		t.Fatal("the first connect of the session applies")
+	}
+	if a.consumeStartupApply() {
+		t.Fatal("a later connect in the same session waits for On reconnect")
+	}
+	off := &App{settings: Settings{}}
+	if off.consumeStartupApply() {
+		t.Fatal("On startup off")
+	}
+}
+
 func TestApplyStartupPresets(t *testing.T) {
 	s := Settings{Activity: false, PauseTimer: true, StartupStatus: "shown", StartupTimer: "running"}
 	applyStartupPresets(&s)

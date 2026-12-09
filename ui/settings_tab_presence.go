@@ -313,6 +313,8 @@ func reflow(scrollArea *qt6.QScrollArea) {
 			}
 			if group.layout.Direction() != want {
 				group.layout.SetDirection(want)
+				reflow(scrollArea)
+				return
 			}
 		}
 	}

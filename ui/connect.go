@@ -44,7 +44,7 @@ func (a *App) connectQuiet() {
 	a.settingsUI.connectGen++
 	gen := a.settingsUI.connectGen
 	a.settingsUI.polling = true
-	a.dialDiscord(gen, false, true)
+	a.dialDiscord(gen, a.consumeStartupApply(), true)
 }
 
 func (a *App) connect(andPush bool) {
@@ -53,7 +53,20 @@ func (a *App) connect(andPush bool) {
 	a.settingsUI.polling = false
 	a.busy = true
 	a.updateApply()
+	if a.consumeStartupApply() {
+		andPush = true
+	}
 	a.dialDiscord(gen, andPush, false)
+}
+
+// consumeStartupApply reports that this is the first connect of the session
+// and On startup is checked. Later connects in the same session use On reconnect.
+func (a *App) consumeStartupApply() bool {
+	if a.opened || !a.settings.ApplyOnStartup {
+		return false
+	}
+	a.opened = true
+	return true
 }
 
 // dialDiscord is the one connect path. A quiet poll ignores a failed dial.

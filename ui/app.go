@@ -25,6 +25,7 @@ type App struct {
 	systems  map[string]*SystemState
 	clk      playClock
 	session  discordSession
+	opened   bool
 	busy     bool
 	silent   bool
 	inhibit  inhibitor
