@@ -18,7 +18,6 @@ type settingsWidgets struct {
 	autoUnhide     *qt6.QCheckBox
 	resumeOnApply  *qt6.QCheckBox
 	idleApply      *qt6.QCheckBox
-	idleTimer      *qt6.QTimer
 	startupStatus  *qt6.QComboBox
 	startupTimer   *qt6.QComboBox
 	igdbID         *qt6.QLineEdit

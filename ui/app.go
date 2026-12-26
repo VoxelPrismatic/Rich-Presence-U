@@ -40,6 +40,7 @@ type App struct {
 	bar   presenceBar
 
 	settingsUI settingsWidgets
+	idle       idleApply
 	search     gameSearch
 }
 

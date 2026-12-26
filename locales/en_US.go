@@ -136,6 +136,7 @@ var EnUS = map[string]string{
 	"SETTINGS_TITLE":            "Settings",
 	"STATUS_APPLIED":            "No pending changes",
 	"STATUS_APPLY":              "Apply status on Discord",
+	"STATUS_APPLY_IDLE":         "Applying in a moment. Click to apply now.",
 	"STATUS_CONNECT":            "Connect to Discord",
 	"STATUS_VISIBLITY":          "Status visibility",
 	"SYSTEM_TITLE":              "Game system",
