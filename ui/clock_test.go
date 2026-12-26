@@ -96,6 +96,39 @@ func TestVisibilityPressed(t *testing.T) {
 	}
 }
 
+func TestIdleRemaining(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	if got := (idleApply{}).idleRemaining(now); got != 0 {
+		t.Fatalf("unset remaining = %v", got)
+	}
+	full := idleApply{dueAt: now.Add(idleApplyAfter)}
+	if got := full.idleRemaining(now); got != 1 {
+		t.Fatalf("just armed = %v, want 1", got)
+	}
+	half := idleApply{dueAt: now.Add(idleApplyAfter / 2)}
+	if got := half.idleRemaining(now); got < 0.49 || got > 0.51 {
+		t.Fatalf("halfway = %v, want 0.5", got)
+	}
+	if got := (idleApply{dueAt: now}).idleRemaining(now); got != 0 {
+		t.Fatalf("due remaining = %v, want 0", got)
+	}
+}
+
+func TestPieSweep(t *testing.T) {
+	if got := pieSweep(1); got != -pieSpan {
+		t.Fatalf("full = %d", got)
+	}
+	if got := pieSweep(0); got != 0 {
+		t.Fatalf("empty = %d", got)
+	}
+	if got := pieSweep(0.5); got != -pieSpan/2 {
+		t.Fatalf("half = %d, want %d", got, -pieSpan/2)
+	}
+	if pieSweep(0.75) >= pieSweep(0.25) {
+		t.Fatal("a fuller wheel should sweep further clockwise")
+	}
+}
+
 func TestApplyPolicy(t *testing.T) {
 	on := applyPolicy{AfterIdle: true, OnReconnect: true, UnhideStatus: true, ResumeTimer: true}
 	if !on.idleDue(false, true, false) {

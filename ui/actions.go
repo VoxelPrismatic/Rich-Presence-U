@@ -14,28 +14,11 @@ func (a *App) updateApply() {
 	if a.bar.applyBtn == nil {
 		return
 	}
-	switch {
-	case a.busy:
-		a.bar.applyBtn.SetEnabled(false)
-		a.bar.applyBtn.SetIcon(iconNamed("network-connect", "network-connect"))
-		a.bar.applyBtn.SetText(a.tr.T("STATUS_CONNECTING"))
-		a.bar.applyBtn.SetToolTip(a.tr.T("STATUS_CONNECTING"))
-	case !a.rpc.Connected():
-		a.bar.applyBtn.SetEnabled(true)
-		a.bar.applyBtn.SetIcon(iconNamed("network-disconnect", "network-disconnect"))
-		a.bar.applyBtn.SetText(a.tr.T("STATUS_CONNECT"))
-		a.bar.applyBtn.SetToolTip(a.tr.T("STATUS_CONNECT"))
-	case a.statusApplied():
-		a.bar.applyBtn.SetEnabled(false)
-		a.bar.applyBtn.SetIcon(iconNamed("checkmark", "checkmark"))
-		a.bar.applyBtn.SetText(a.tr.T("STATUS_APPLIED"))
-		a.bar.applyBtn.SetToolTip(a.tr.T("STATUS_APPLIED"))
-	default:
-		a.bar.applyBtn.SetEnabled(true)
-		a.bar.applyBtn.SetIcon(iconNamed("document-save", "document-save"))
-		a.bar.applyBtn.SetText(a.tr.T("STATUS_APPLY"))
-		a.bar.applyBtn.SetToolTip(a.tr.T("STATUS_APPLY"))
-	}
+	face := a.applyFace()
+	a.bar.applyBtn.SetEnabled(face.enabled)
+	a.bar.applyBtn.SetIcon(a.applyIcon(face))
+	a.bar.applyBtn.SetText(a.tr.T(face.textKey))
+	a.bar.applyBtn.SetToolTip(a.tr.T(face.tipKey))
 	a.refreshVisibility()
 	if a.rpc.Connected() {
 		u := a.rpc.User()

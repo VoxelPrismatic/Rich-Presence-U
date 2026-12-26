@@ -55,9 +55,7 @@ func (a *App) publish(act *discord.Activity, onOK func()) {
 // pushStatus publishes the current form. A hidden status is cleared.
 // A visible status is sent, and the local clock starts so Discord can count.
 func (a *App) pushStatus() {
-	if a.settingsUI.idleTimer != nil {
-		a.settingsUI.idleTimer.Stop()
-	}
+	a.stopIdleApply()
 	a.rememberGame()
 	a.commitClockForApply()
 	// The payload and the fingerprint have to include the clock that this
